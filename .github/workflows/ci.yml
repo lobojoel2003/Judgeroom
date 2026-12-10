@@ -23,7 +23,7 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -58,7 +58,7 @@ jobs:
     env:
       DATABASE_URL: postgres://judgeroom:judgeroom@localhost:5432/judgeroom
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -100,7 +100,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Read version
         id: version
         run: echo "version=$(python3 -c 'import re,pathlib;print(re.search(r"__version__ = \"(.+?)\"", pathlib.Path("judgeroom/__init__.py").read_text()).group(1))')" >> "$GITHUB_OUTPUT"
