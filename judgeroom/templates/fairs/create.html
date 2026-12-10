@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Create a fair{% endblock %}
+{% block content %}
+<div class="container mid" style="padding:0">
+  <div class="page-head"><div><div class="eyebrow">New fair</div><h1>Create a fair</h1></div></div>
+  <form method="post" class="card">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% include "_field.html" with field=form.name %}
+      {% include "_field.html" with field=form.slug %}
+      {% include "_field.html" with field=form.level %}
+      {% include "_field.html" with field=form.season %}
+      {% include "_field.html" with field=form.tagline full=1 %}
+      {% include "_field.html" with field=form.location %}
+      {% include "_field.html" with field=form.contact_email %}
+      {% include "_field.html" with field=form.registration_deadline %}
+      {% include "_field.html" with field=form.paperwork_deadline %}
+      {% include "_field.html" with field=form.fair_date %}
+      {% include "_field.html" with field=form.next_fair_name %}
+      {% include "_check.html" with field=form.affiliated full=1 %}
+      {% include "_check.html" with field=form.load_defaults full=1 %}
+    </div>
+    <div class="form-actions"><a class="btn ghost" href="{% url 'home' %}">Cancel</a><button class="btn primary" type="submit">Create fair</button></div>
+  </form>
+</div>
+{% endblock %}

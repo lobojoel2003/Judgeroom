@@ -1,0 +1,122 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ fair.name }} · Awards</title>
+<link rel="icon" href="{% static 'judgeroom/img/logo.svg' %}" type="image/svg+xml">
+<style>
+  :root { --brand: #0e7c66; --deep: #0a3d33; --amber: #f2a93b; --soft: #cfe9e1; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #04201a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow: hidden; }
+  .deck { position: relative; width: 100vw; height: 100vh; }
+  .slide {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    padding: 6vh 7vw; opacity: 0; transform: translateY(12px); transition: opacity .45s, transform .45s; pointer-events: none;
+    background: radial-gradient(1200px 600px at 85% -10%, rgba(21,165,133,.45) 0%, transparent 60%), linear-gradient(140deg, #0a3d33 0%, #0b2e27 100%);
+  }
+  .slide.active { opacity: 1; transform: none; pointer-events: auto; }
+  .slide::after { content: ""; position: absolute; left: 0; bottom: 0; height: 1.2vh; width: 100%; background: linear-gradient(90deg, var(--amber) 0 18%, var(--brand) 18% 100%); }
+  .center { text-align: center; align-items: center; }
+  .eyebrow { color: var(--amber); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 2.1vh; }
+  h1 { font-size: 8vh; line-height: 1.05; margin: 1.4vh 0; letter-spacing: -.02em; }
+  h2 { font-size: 6vh; margin: 1vh 0 4vh; letter-spacing: -.02em; }
+  .sub { color: var(--soft); font-size: 3vh; max-width: 70vw; }
+  .entries { display: grid; gap: 2.4vh; }
+  .entry { display: grid; grid-template-columns: 1fr auto; gap: 2vw; align-items: center; padding: 2.2vh 2.4vw; border-radius: 1.6vh; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); opacity: 0; transform: translateX(-20px); transition: all .5s cubic-bezier(.2,.8,.2,1); }
+  .entry.shown { opacity: 1; transform: none; }
+  .entry.first { background: linear-gradient(90deg, rgba(242,169,59,.22), rgba(242,169,59,.06)); border-color: rgba(242,169,59,.55); }
+  .entry .label { color: var(--amber); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 1.9vh; }
+  .entry .title { font-weight: 750; font-size: 3.6vh; line-height: 1.2; margin: .4vh 0; }
+  .entry .who { color: var(--soft); font-size: 2.3vh; }
+  .entry .code { font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 3vh; color: #fff; opacity: .9; }
+  .entries.many { grid-template-columns: 1fr 1fr; gap: 1.8vh 1.6vw; }
+  .entries.many .entry { padding: 1.8vh 1.6vw; }
+  .entries.many .entry .title { font-size: 2.7vh; }
+  .entries.many .entry .who { font-size: 1.9vh; }
+  .entries.many .entry .code { font-size: 2.2vh; }
+  .logo { position: absolute; top: 4vh; right: 4vw; display: flex; gap: 1vw; align-items: center; color: var(--soft); font-weight: 700; font-size: 2vh; opacity: .8; }
+  .logo img { width: 4vh; height: 4vh; }
+  .hint { position: fixed; bottom: 2.6vh; right: 2vw; font-size: 1.6vh; color: rgba(255,255,255,.45); z-index: 5; }
+  .count { position: fixed; bottom: 2.6vh; left: 2vw; font-size: 1.6vh; color: rgba(255,255,255,.45); z-index: 5; }
+  .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+  {% for s in slides %}
+  <section class="slide{% if not s.entries %} center{% endif %}" data-kind="{{ s.kind }}">
+    <div class="logo"><img src="{% static 'judgeroom/img/logo.svg' %}" alt="">{{ fair.name }}</div>
+    {% if s.entries %}
+      <div class="eyebrow">{{ s.subheading }}</div>
+      <h2>{{ s.heading }}</h2>
+      <div class="entries{% if s.entries|length > 3 %} many{% endif %}">
+        {% for e in s.entries %}
+          <div class="entry{% if e.label == 'First place' or s.kind == 'best' %} first{% endif %}">
+            <div><div class="label">{{ e.label }}</div><div class="title">{{ e.title }}</div><div class="who">{{ e.students }}{% if e.school %} · {{ e.school }}{% endif %}</div></div>
+            <div class="code">{{ e.code }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="eyebrow">{{ fair.get_level_display }} science &amp; engineering fair</div>
+      <h1>{{ s.heading }}</h1>
+      <div class="sub">{{ s.subheading }}</div>
+      {% if s.note %}<div class="sub" style="margin-top:2vh;font-size:2.4vh">{{ s.note }}</div>{% endif %}
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+<canvas class="confetti" id="confetti"></canvas>
+<div class="count" id="count"></div>
+<div class="hint">→ / space: next · ← back · F: fullscreen</div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var index = 0, step = 0;
+  function entries(i) { return slides[i].querySelectorAll(".entry"); }
+  function show(i, revealAll) {
+    slides.forEach(function (s, n) { s.classList.toggle("active", n === i); });
+    var list = entries(i);
+    step = revealAll ? list.length : 0;
+    list.forEach(function (e, n) { e.classList.toggle("shown", n < step); });
+    document.getElementById("count").textContent = (i + 1) + " / " + slides.length;
+  }
+  function next() {
+    var list = entries(index);
+    if (step < list.length) {
+      list[step].classList.add("shown");
+      if (list[step].classList.contains("first")) burst();
+      step++;
+      return;
+    }
+    if (index < slides.length - 1) { index++; show(index, false); }
+  }
+  function prev() { if (index > 0) { index--; show(index, true); } }
+  document.addEventListener("keydown", function (e) {
+    if (["ArrowRight", " ", "PageDown", "Enter"].indexOf(e.key) >= 0) { e.preventDefault(); next(); }
+    if (["ArrowLeft", "PageUp", "Backspace"].indexOf(e.key) >= 0) { e.preventDefault(); prev(); }
+    if (e.key === "f" || e.key === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  });
+  document.addEventListener("click", function (e) { if (e.clientX < window.innerWidth / 4) prev(); else next(); });
+  // A short, tasteful confetti burst for first place.
+  var canvas = document.getElementById("confetti"), ctx = canvas.getContext("2d"), parts = [], raf;
+  function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+  resize(); addEventListener("resize", resize);
+  function burst() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var colors = ["#f2a93b", "#ffffff", "#15a585", "#cfe9e1"];
+    for (var i = 0; i < 140; i++) parts.push({ x: innerWidth / 2, y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 16, vy: Math.random() * -14 - 4, s: Math.random() * 6 + 4, c: colors[i % 4], r: Math.random() * 6, life: 0 });
+    cancelAnimationFrame(raf); tick();
+  }
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    parts = parts.filter(function (p) { return p.life < 160; });
+    parts.forEach(function (p) { p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.r += 0.1; p.life++; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, 1 - p.life / 160); ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+    if (parts.length) raf = requestAnimationFrame(tick);
+  }
+  show(0, false);
+})();
+</script>
+</body>
+</html>

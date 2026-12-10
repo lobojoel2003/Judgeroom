@@ -1,0 +1,65 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e7c66">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="generator" content="Judgeroom {{ build.full }}">
+  <title>{% block title %}{{ site_name }}{% endblock %}{% if current_fair %} · {{ current_fair.name }}{% endif %}</title>
+  <link rel="icon" href="{% static 'judgeroom/img/logo.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'judgeroom/img/icon-192.png' %}">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="stylesheet" href="{% static 'judgeroom/css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body data-sw="{% block sw %}{% if is_judge %}on{% else %}off{% endif %}{% endblock %}">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{% url 'home' %}">
+        <img src="{% static 'judgeroom/img/logo.svg' %}" alt="">
+        <span class="brand-name">{{ site_name }}</span>
+      </a>
+      {% if current_fair %}
+        <a class="fair-chip" href="{{ current_fair.get_absolute_url }}" title="{{ current_fair.name }}">{{ current_fair.name }}</a>
+        <nav class="nav" aria-label="Fair">
+          {% for label, url, key in fair_nav %}
+            <a href="{{ url }}" class="{% if nav_active == key %}active{% endif %}">{{ label }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+      <div class="spacer"></div>
+      <div class="user-menu">
+        {% if user.is_authenticated %}
+          <span class="avatar" aria-hidden="true">{{ user.display_name|slice:":1"|upper }}</span>
+          <span class="who">{{ user.display_name }}</span>
+          <form method="post" action="{% url 'accounts:logout' %}" data-logout>
+            {% csrf_token %}
+            <button class="linkish" type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a>
+          <a class="btn small primary" href="{% url 'accounts:signup' %}?next={{ request.get_full_path|urlencode }}">Create account</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="{% block main_class %}container{% endblock %}">
+    {% include "_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <footer class="footer">
+    <div class="inner">
+      <span>{{ site_name }} v{{ build.version }}{% if build.build %} · build {{ build.build }}{% endif %}{% if build.short_commit %} · <span class="mono">{{ build.short_commit }}</span>{% endif %}</span>
+      <span><a href="{% url 'about' %}">About &amp; rules data</a> · Free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0</a></span>
+    </div>
+  </footer>
+  {% endblock %}
+  <script src="{% static 'judgeroom/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'judgeroom/js/app.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

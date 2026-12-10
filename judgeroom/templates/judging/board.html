@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ project.code }}{% endblock %}
+{% block main_class %}judge-page{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;padding:30px 20px">
+  <span class="code-tag" style="font-size:1.2rem">{{ project.code }}</span>
+  <h1 style="font-size:1.4rem;margin:14px 0 6px">{{ project.title }}</h1>
+  <div class="muted">{{ project.category.name }} · {{ fair.name }}</div>
+  <hr>
+  {% if user.is_authenticated %}
+    <p class="muted">You're not a judge at this fair, so there's nothing to score here.</p>
+  {% else %}
+    <p>Judging this board? Open the sign-in link from your invitation, then scan again.</p>
+    <a class="btn primary" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Sign in</a>
+  {% endif %}
+</div>
+{% endblock %}

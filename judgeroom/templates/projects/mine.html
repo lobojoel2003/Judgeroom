@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}My projects{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">{{ fair.name }}</div><h1>My projects</h1></div><a class="btn primary" href="{% url 'projects:register' fair.slug %}">Register another</a></div>
+<ul class="board-list">
+  {% for p in projects %}
+    <a class="board-item" href="{{ p.get_absolute_url }}"><span class="code-tag">{{ p.code }}</span><span><span class="t">{{ p.title }}</span><br><span class="c">{{ p.category.name }}</span></span>{% include "_pill.html" with status=p.status label=p.get_status_display %}</a>
+  {% endfor %}
+</ul>
+{% endblock %}

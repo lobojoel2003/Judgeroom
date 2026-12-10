@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Results{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Director · {{ r.score_count }} scores</div><h1>Results &amp; awards</h1></div>
+  <div class="actions">
+    <form method="post" action="{% url 'awards:suggest' fair.slug %}">{% csrf_token %}<button class="btn" type="submit" title="Fill empty places from the normalized ranking">Suggest awards</button></form>
+    <a class="btn" href="{% url 'awards:exports' fair.slug %}">Exports &amp; hand-off</a>
+    <a class="btn" href="{% url 'awards:slides-pdf' fair.slug %}">Slides PDF</a>
+    <a class="btn primary" href="{% url 'awards:slides' fair.slug %}" target="_blank" rel="noopener">Present slides ↗</a>
+  </div>
+</div>
+
+<div class="split results-layout">
+  <div class="stack">
+    {% for cat in r.categories %}
+      {% include "awards/_category.html" %}
+    {% empty %}
+      <div class="card empty"><div class="big">📊</div>No cleared projects to rank yet.</div>
+    {% endfor %}
+  </div>
+  <div class="stack sticky">
+    <div class="card">
+      <h3>How scores are normalized</h3>
+      <p class="small muted">Each judge's scores are rescaled to the fair-wide average ({{ r.normalization.fair_mean|floatformat:1 }}%) and spread ({{ r.normalization.fair_spread|floatformat:1 }} points), so a project isn't helped or hurt by drawing a lenient or harsh judge. Judges with few scores are only partly adjusted. The small number beside each normalized score is the adjustment.</p>
+    </div>
+    <div class="card">
+      <h3>Judge calibration</h3>
+      {% if r.judges %}
+      <div>
+        {% for row in r.judges %}
+          <div class="calib">
+            <div><a href="{% url 'judging:judge' fair.slug row.judge.pk %}">{{ row.judge.name }}</a> <span class="faint small">· {{ row.calibration.count }}</span></div>
+            <div class="meter" title="{{ row.calibration.offset|floatformat:1 }} points vs. average">
+              {% if row.calibration.offset < 0 %}<span class="neg" style="right:50%;width:{% widthratio row.calibration.offset -50 50 %}%"></span>{% else %}<span class="pos" style="left:50%;width:{% widthratio row.calibration.offset 50 50 %}%"></span>{% endif %}
+            </div>
+            <div class="num small {% if row.calibration.offset < -0.05 %}delta-down{% elif row.calibration.offset > 0.05 %}delta-up{% endif %}">{% if row.calibration.offset > 0 %}+{% endif %}{{ row.calibration.offset|floatformat:1 }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="small faint" style="margin:10px 0 0">Blue: scores below average (harsh). Amber: above average (lenient).</p>
+      {% else %}<p class="small muted">No scores yet.</p>{% endif %}
+    </div>
+    <div class="card">
+      <h3>Special awards</h3>
+      <ul class="activity">
+        {% for row in r.rows %}{% for s in row.specials %}
+          <li class="row between"><span><strong>{{ s.name }}</strong><br><span class="muted small">{{ row.project.code }} · {{ row.project.title|truncatechars:40 }}</span></span>
+            <form method="post" action="{% url 'awards:delete' fair.slug s.pk %}">{% csrf_token %}<button class="btn small ghost" type="submit" aria-label="Remove {{ s.name }}">✕</button></form></li>
+        {% endfor %}{% endfor %}
+      </ul>
+      <form method="post" id="special-form" class="stack" style="margin-top:10px" onsubmit="this.action=this.querySelector('select').selectedOptions[0].dataset.url">
+        {% csrf_token %}<input type="hidden" name="field" value="special">
+        <select aria-label="Project for special award" required>
+          {% for row in r.rows %}<option data-url="{% url 'awards:update' fair.slug row.project.pk %}">{{ row.project.code }} · {{ row.project.title|truncatechars:44 }}</option>{% endfor %}
+        </select>
+        <input type="text" name="value" placeholder="Award name, e.g. Young Naturalist Award" required aria-label="Special award name">
+        <button class="btn block" type="submit">Add special award</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

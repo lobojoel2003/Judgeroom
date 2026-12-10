@@ -1,0 +1,38 @@
+# Local or single-server deployment: `docker compose up --build`, then open http://localhost:8000
+# Set JUDGEROOM_SEED_DEMO=1 to load the Riverside demo fair on first start.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: judgeroom
+      POSTGRES_USER: judgeroom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-judgeroom}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U judgeroom -d judgeroom"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    image: ghcr.io/lobojoel2003/judgeroom:${JUDGEROOM_TAG:-latest}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://judgeroom:${POSTGRES_PASSWORD:-judgeroom}@db:5432/judgeroom
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-to-a-long-random-string}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
+      DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-0}
+      JUDGEROOM_SEED_DEMO: ${JUDGEROOM_SEED_DEMO:-0}
+    ports:
+      - "8000:8000"
+    volumes:
+      - media:/data/media
+
+volumes:
+  pgdata:
+  media:

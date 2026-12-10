@@ -1,0 +1,25 @@
+{% with forms=preview.forms %}
+<p class="small muted" style="margin-top:-6px">
+  {{ forms|length }} form{{ forms|length|pluralize }}{% if preview.prior_count %}, <strong style="color:var(--amber-ink)">{{ preview.prior_count }} to get approved before you start experimenting</strong>{% endif %}.
+</p>
+{% if preview.flags %}
+  <div class="chips" style="margin-bottom:8px">{% for flag in preview.flags %}<span class="pill violet plain">{{ flag.label }}</span>{% endfor %}</div>
+{% endif %}
+<ul class="form-list">
+  {% for f in forms %}
+    <li class="form-item">
+      <div class="form-code{% if f.prior_approval %} prior{% endif %}">{{ f.code }}</div>
+      <div>
+        <div class="title">{{ f.title }}</div>
+        <div class="why">{{ f.reason }}</div>
+        <div class="due">
+          {% if f.prior_approval %}<span class="badge amber">Before you start</span> {% endif %}
+          {% if f.due_on %}Due {{ f.due_on|date:"D, M j" }}{% endif %}{% if f.timing %}<span class="muted"> · {{ f.timing }}</span>{% endif %}
+        </div>
+        {% if f.signers %}<div class="due muted">Signed by: {{ f.signers|join:", " }}</div>{% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+{% if preview.ruleset.source_url %}<p class="small faint" style="margin:12px 0 0">Based on {{ preview.ruleset.title }}. Download blank forms from the <a href="{{ preview.ruleset.source_url }}" rel="noopener">official rules</a>.</p>{% endif %}
+{% endwith %}

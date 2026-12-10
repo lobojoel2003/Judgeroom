@@ -1,0 +1,261 @@
+# Judgeroom forms rules — 2026–27 season
+#
+# This file decides which approval forms a project needs, based on the plain
+# questions students answer when they register. It is community maintained:
+# when the international rules change for a new season, copy this file to the
+# new season's name (for example 2027-28.yaml), edit it, and open a pull request.
+# `python manage.py check_rules` validates every file in this folder and runs in CI.
+#
+# IMPORTANT: this file paraphrases the form requirements of the International
+# Rules & Guidelines published by Society for Science for affiliated fairs. It is
+# a convenience, not the official rules. Fair directors and Scientific Review
+# Committees must verify it against the current official rules each season.
+#
+# Condition syntax used in `when:` (questions, flags and forms):
+#   always               -> true for every project
+#   <question key>       -> the student answered "yes"
+#   {all: [...]}         -> every condition is true
+#   {any: [...]}         -> at least one condition is true
+#   {not: <condition>}   -> the condition is false
+#
+# Form `due:` names a fair date the director sets: registration_deadline,
+# paperwork_deadline or fair_date. `prior_approval: true` means the form must be
+# approved by the SRC/IRB before the student starts experimenting.
+
+schema_version: 1
+season: "2026-27"
+title: "Affiliated fair forms, 2026–27 season"
+source_name: "International Rules & Guidelines (Society for Science)"
+source_url: "https://www.societyforscience.org/isef/international-rules/"
+forms_url: "https://www.societyforscience.org/isef/international-rules/rules-and-guidelines-forms/"
+
+questions:
+  - key: humans
+    prompt: "Does your project involve people?"
+    help: >-
+      Surveys, interviews, taste or smell tests, testing an app or device on people,
+      measuring anyone (including yourself, friends or family), or using data about
+      people that could identify them.
+  - key: humans_risk
+    show_if: humans
+    prompt: "Could taking part be more than everyday risk for anyone?"
+    help: >-
+      Physical activity beyond normal daily life, eating or drinking anything,
+      exposure to sounds, lights or smells, questions about sensitive topics such as
+      mental health, or collecting personal information that identifies someone.
+  - key: vertebrates
+    prompt: "Does your project involve animals with a backbone?"
+    help: >-
+      Fish, amphibians, reptiles, birds and mammals, including pets and animals you
+      observe in a way that changes their surroundings, food or behavior.
+  - key: microorganisms
+    prompt: "Will you grow or handle bacteria, mold, fungi, viruses or other microorganisms?"
+    help: >-
+      Including swabbing surfaces, culturing samples from the environment, and
+      working with yeast or algae beyond ordinary kitchen use.
+  - key: dna
+    prompt: "Does your project involve DNA work such as genetic engineering or CRISPR?"
+    help: "Recombinant DNA, gene editing, cloning genes, or transforming organisms."
+  - key: tissues
+    prompt: "Will you use human or animal tissue, blood, body fluids or cell lines?"
+    help: >-
+      Fresh or frozen tissue, organs, blood or blood products, saliva, teeth, primary
+      cell cultures or established cell lines.
+  - key: hazardous
+    prompt: "Will you use hazardous chemicals, equipment or activities?"
+    help: >-
+      Strong acids or bases, flammable or toxic chemicals, lasers, high voltage,
+      radiation, drones, power tools, or anything that needs adult supervision to do
+      safely.
+  - key: hazardous_regulated
+    show_if: hazardous
+    prompt: "Does it involve controlled substances, firearms, explosives, alcohol or tobacco?"
+    help: >-
+      DEA-controlled substances, prescription drugs, firearms or explosives, and
+      alcohol, tobacco or vaping products.
+  - key: institution
+    prompt: "Will any of your work happen at a university, hospital, government or company lab?"
+    help: "Any research done in a regulated research institution or industrial setting."
+  - key: continuation
+    prompt: "Is this a continuation of a project you did in a previous year?"
+    help: "Projects that build on your own earlier research, even with a new question."
+
+# Flags summarize a project's risk areas for the safety review queue.
+flags:
+  - key: humans
+    label: "Human participants"
+    when: humans
+  - key: vertebrates
+    label: "Vertebrate animals"
+    when: vertebrates
+  - key: phba
+    label: "Biological agents"
+    when: { any: [microorganisms, dna, tissues] }
+  - key: hazardous
+    label: "Hazardous materials"
+    when: hazardous
+  - key: institution
+    label: "Research institution"
+    when: institution
+  - key: continuation
+    label: "Continuation"
+    when: continuation
+
+forms:
+  - code: "1"
+    title: "Checklist for Adult Sponsor"
+    when: always
+    reason: "Every project needs an adult sponsor checklist."
+    signers: ["Adult sponsor"]
+    due: paperwork_deadline
+    timing: "Before experimentation begins"
+  - code: "1A"
+    title: "Student Checklist"
+    when: always
+    reason: "Every project needs a student checklist."
+    signers: ["Student(s)"]
+    due: paperwork_deadline
+    timing: "Before experimentation begins"
+  - code: "RP"
+    title: "Research Plan / Project Summary"
+    when: always
+    reason: "Every project needs a research plan, written before you start."
+    signers: ["Student(s)"]
+    due: paperwork_deadline
+    timing: "Before experimentation begins"
+  - code: "1B"
+    title: "Approval Form"
+    when: always
+    reason: "Every project needs signatures from the student(s) and a parent or guardian."
+    signers: ["Student(s)", "Parent or guardian"]
+    due: paperwork_deadline
+    timing: "Before experimentation begins"
+  - code: "1C"
+    title: "Regulated Research Institutional/Industrial Setting Form"
+    when: institution
+    reason: "Some of your work happens at a research institution or industrial setting."
+    signers: ["Supervising adult at the institution"]
+    due: paperwork_deadline
+    timing: "After experimentation is complete"
+  - code: "2"
+    title: "Qualified Scientist Form"
+    when:
+      any:
+        - humans_risk
+        - { all: [vertebrates, institution] }
+        - dna
+        - tissues
+        - hazardous_regulated
+    reason: "Your project needs a qualified scientist to supervise it."
+    signers: ["Qualified scientist", "Designated supervisor (if needed)"]
+    due: paperwork_deadline
+    timing: "Before experimentation begins"
+    prior_approval: true
+  - code: "3"
+    title: "Risk Assessment Form"
+    when: hazardous
+    reason: "You will use hazardous chemicals, equipment or activities."
+    signers: ["Designated supervisor or qualified scientist"]
+    due: paperwork_deadline
+    timing: "Before experimentation begins"
+    prior_approval: true
+  - code: "4"
+    title: "Human Participants Form"
+    when: humans
+    reason: "Your project involves people, so an IRB must approve it first."
+    signers: ["IRB members", "Participants or guardians (informed consent)"]
+    due: paperwork_deadline
+    timing: "IRB approval before any participant is involved"
+    prior_approval: true
+  - code: "5A"
+    title: "Vertebrate Animal Form (school, home or field)"
+    when: { all: [vertebrates, { not: institution }] }
+    reason: "Your project involves vertebrate animals outside a research institution."
+    signers: ["SRC", "Designated supervisor or qualified scientist"]
+    due: paperwork_deadline
+    timing: "SRC approval before experimentation begins"
+    prior_approval: true
+  - code: "5B"
+    title: "Vertebrate Animal Form (regulated research institution)"
+    when: { all: [vertebrates, institution] }
+    reason: "Your project involves vertebrate animals at a research institution (IACUC)."
+    signers: ["Qualified scientist", "IACUC approval"]
+    due: paperwork_deadline
+    timing: "IACUC approval before experimentation begins"
+    prior_approval: true
+  - code: "6A"
+    title: "Potentially Hazardous Biological Agents Risk Assessment Form"
+    when: { any: [microorganisms, dna, tissues] }
+    reason: "Your project involves microorganisms, DNA work or tissues."
+    signers: ["SRC or IBC", "Qualified scientist or designated supervisor"]
+    due: paperwork_deadline
+    timing: "SRC/IBC approval before experimentation begins"
+    prior_approval: true
+  - code: "6B"
+    title: "Human and Vertebrate Animal Tissue Form"
+    when: tissues
+    reason: "Your project uses human or animal tissue, blood, body fluids or cell lines."
+    signers: ["Qualified scientist or designated supervisor"]
+    due: paperwork_deadline
+    timing: "Before experimentation begins"
+    prior_approval: true
+  - code: "7"
+    title: "Continuation/Research Progression Projects Form"
+    when: continuation
+    reason: "Your project continues research from a previous year."
+    signers: ["Student(s)"]
+    due: paperwork_deadline
+    timing: "With your other paperwork"
+  - code: "ABS"
+    title: "Abstract"
+    when: always
+    reason: "Every project submits a one-page abstract for the fair."
+    signers: ["Student(s)"]
+    due: fair_date
+    timing: "Final version after experimentation is complete"
+
+# Starting points a director can load when creating a fair.
+default_categories:
+  - { code: ANIM, name: "Animal Sciences" }
+  - { code: BEHA, name: "Behavioral & Social Sciences" }
+  - { code: BCHM, name: "Biochemistry" }
+  - { code: BMED, name: "Biomedical & Health Sciences" }
+  - { code: ENBM, name: "Biomedical Engineering" }
+  - { code: CELL, name: "Cellular & Molecular Biology" }
+  - { code: CHEM, name: "Chemistry" }
+  - { code: CBIO, name: "Computational Biology & Bioinformatics" }
+  - { code: EAEV, name: "Earth & Environmental Sciences" }
+  - { code: EBED, name: "Embedded Systems" }
+  - { code: EGSD, name: "Energy: Sustainable Materials & Design" }
+  - { code: ETSD, name: "Engineering Technology: Statics & Dynamics" }
+  - { code: ENEV, name: "Environmental Engineering" }
+  - { code: MATS, name: "Materials Science" }
+  - { code: MATH, name: "Mathematics" }
+  - { code: MCRO, name: "Microbiology" }
+  - { code: PHYS, name: "Physics & Astronomy" }
+  - { code: PLNT, name: "Plant Sciences" }
+  - { code: ROBO, name: "Robotics & Intelligent Machines" }
+  - { code: SOFT, name: "Systems Software" }
+  - { code: TMED, name: "Translational Medical Science" }
+
+default_rubric:
+  name: "Science & engineering projects"
+  criteria:
+    - name: "Research question or problem"
+      max_points: 10
+      description: "Clear, focused and testable; addresses a real need or gap."
+    - name: "Design and methodology"
+      max_points: 15
+      description: "Well-designed plan with variables, controls or design criteria identified."
+    - name: "Execution: data collection, analysis and interpretation"
+      max_points: 20
+      description: "Systematic data collection, sound analysis, conclusions supported by data."
+    - name: "Creativity"
+      max_points: 20
+      description: "Original question, approach, analysis or engineering solution."
+    - name: "Presentation: poster"
+      max_points: 10
+      description: "Logical organization, clear graphics and legends, supporting documents."
+    - name: "Presentation: interview"
+      max_points: 25
+      description: "Clear, concise answers; understanding of the science; ownership of the work."

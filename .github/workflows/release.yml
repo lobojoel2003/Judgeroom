@@ -1,0 +1,157 @@
+name: Release
+
+# Push a tag like v1.2.3 (matching judgeroom/__init__.py) to publish a release:
+# tests run, the wheel and source archive are built with the CI build number,
+# the Docker image is pushed to GHCR and a GitHub release is created with notes
+# from CHANGELOG.md.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)publish, for example v1.0.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      packages: write
+
+  build:
+    name: Build distributions
+    needs: ci
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      build: ${{ steps.meta.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check the tag matches the package version
+        id: meta
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION=$(python -c 'import judgeroom; print(judgeroom.__version__)')
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match judgeroom.__version__ ($VERSION)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Stamp build metadata
+        run: |
+          python - <<'PY'
+          import datetime, json, os, pathlib
+          pathlib.Path("judgeroom/BUILD").write_text(json.dumps({
+              "build": os.environ["GITHUB_RUN_NUMBER"],
+              "commit": os.environ["GITHUB_SHA"],
+              "date": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+          }))
+          PY
+          cat judgeroom/BUILD
+      - name: Build wheel and source archive
+        run: |
+          pip install build
+          python -m build
+          cp judgeroom/rules/data/*.yaml dist/
+          cd dist && sha256sum * > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  docker:
+    name: Publish Docker image
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.tag }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.build.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.build.outputs.tag }}
+            type=raw,value=latest
+      - name: Build date
+        id: date
+        run: echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            VERSION=${{ needs.build.outputs.version }}
+            BUILD_NUMBER=${{ needs.build.outputs.build }}
+            GIT_SHA=${{ github.sha }}
+            BUILD_DATE=${{ steps.date.outputs.date }}
+
+  release:
+    name: GitHub release
+    needs: [build, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.tag }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Release notes from CHANGELOG.md
+        run: |
+          VERSION="${{ needs.build.outputs.version }}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "### Install"
+            echo
+            echo '```bash'
+            echo "docker pull ghcr.io/${GITHUB_REPOSITORY,,}:$VERSION"
+            echo '```'
+            echo
+            echo "Build ${{ needs.build.outputs.build }} · commit ${GITHUB_SHA::7}. Checksums are in \`SHA256SUMS\`."
+          } >> notes.md
+          cat notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.tag }}
+          name: Judgeroom ${{ needs.build.outputs.version }} (build ${{ needs.build.outputs.build }})
+          body_path: notes.md
+          files: dist/*
+          make_latest: true

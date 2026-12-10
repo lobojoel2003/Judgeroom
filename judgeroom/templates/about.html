@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="container narrow" style="padding:0">
+  <div class="eyebrow">About</div>
+  <h1>Judgeroom {{ build.version }}</h1>
+  <p class="muted">Build {{ build.build|default:"local" }}{% if build.short_commit %} · commit <span class="mono">{{ build.short_commit }}</span>{% endif %}{% if build.date %} · built {{ build.date }}{% endif %}</p>
+  <div class="card stack">
+    <p>Judgeroom is free, open-source software for school, regional and state science fairs: registration, safety review, judging and awards in one place. It is licensed under the GNU Affero General Public License v3.0 or later.</p>
+    <h2>Forms rules data</h2>
+    <p>Which forms a project needs is decided by a yearly rules file in <code>judgeroom/rules/data/</code>. Installed seasons: {% for s in seasons %}<span class="code-tag">{{ s }}</span>{% if not forloop.last %} {% endif %}{% endfor %}.</p>
+    <div class="alert warning"><div>The rules files paraphrase the official international rules for affiliated fairs. They are a convenience, not the official rules. Fair directors and Scientific Review Committees must check them against the current official rules each season. Corrections are welcome as pull requests.</div></div>
+    <h2>Privacy</h2>
+    <p>Most participants are minors. Uploaded forms are never served from a public URL: only the student who uploaded them, the safety committee and fair directors can open them. Judges see project titles and categories, not paperwork.</p>
+  </div>
+</div>
+{% endblock %}

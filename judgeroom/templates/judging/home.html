@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Judging{% endblock %}
+{% block sw %}on{% endblock %}
+{% block main_class %}judge-page{% endblock %}
+{% block content %}
+<div data-judge-fair="{{ fair.slug }}" data-api="{% url 'judging:api-score' fair.slug %}">
+  {% include "judging/_sync.html" %}
+  <div class="alert" data-toast hidden></div>
+  <div class="eyebrow">{{ fair.name }}</div>
+  <h1 style="margin:4px 0 2px">Hi {{ judge.user.first_name|default:judge.name }} 👋</h1>
+  <p class="muted" style="margin-bottom:14px">{% if fair.judging_open %}Scan the QR code on a board, or pick one below.{% else %}Judging opens on fair day. You can look over your boards now.{% endif %}</p>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="row between"><strong>{{ done }} of {{ items|length }} scored</strong><span class="muted small">{{ progress }}%</span></div>
+    <div class="progress"><span style="width:{{ progress }}%"></span></div>
+  </div>
+
+  <form class="find-board" method="get" action="{% url 'judging:find' fair.slug %}" style="margin-bottom:16px">
+    <input type="text" name="code" placeholder="Board number, e.g. CHEM-007" aria-label="Board number" autocomplete="off" autocapitalize="characters" required>
+    <button class="btn dark" type="submit">Go</button>
+  </form>
+
+  <h2 style="font-size:1.05rem">Your boards</h2>
+  {% if items %}
+  <ul class="board-list">
+    {% for i in items %}
+      <li><a class="board-item{% if i.scored %} done{% endif %}" href="{{ i.url }}" data-board="{{ i.project.code }}">
+        <span class="code-tag">{{ i.project.code }}</span>
+        <span><span class="t">{{ i.project.title }}</span><br><span class="c">{{ i.project.category.name }}{% if i.scored %} · {{ i.total }} pts{% endif %}</span></span>
+        <span class="tick" aria-label="{% if i.scored %}Scored{% else %}Not scored{% endif %}">✓</span>
+      </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <div class="card empty">No boards assigned yet. The fair director will assign them before judging starts.</div>
+  {% endif %}
+
+  {% if extra %}
+  <h2 style="font-size:1.05rem;margin-top:22px">Other boards you scored</h2>
+  <ul class="board-list">
+    {% for s in extra %}<li><a class="board-item done" href="{% url 'judging:score' fair.slug s.project.code %}"><span class="code-tag">{{ s.project.code }}</span><span><span class="t">{{ s.project.title }}</span><br><span class="c">{{ s.total }} pts</span></span><span class="tick">✓</span></a></li>{% endfor %}
+  </ul>
+  {% endif %}
+  <p class="small faint" style="margin-top:22px">Scores are kept on this phone until the server confirms them, so you can keep judging if the Wi-Fi drops. Pages for your boards are saved for offline use.</p>
+</div>
+{{ warm_urls|json_script:"warm-urls" }}
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="{% static 'judgeroom/js/judge.js' %}" defer></script>{% endblock %}

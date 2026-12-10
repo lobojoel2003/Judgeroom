@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Safety review{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Scientific Review Committee</div><h1>Safety review queue</h1></div>
+  <div class="actions"><span class="small muted">Signed forms due {{ fair.paperwork_deadline|date:"l, F j" }}</span></div>
+</div>
+<div class="row between" style="align-items:flex-start">
+  <div class="tabs">
+    {% for key, label, count in filters %}
+      <a href="?show={{ key }}{% if flag %}&flag={{ flag }}{% endif %}" class="{% if key == active %}active{% endif %}">{{ label }}<span class="count">{{ count }}</span></a>
+    {% endfor %}
+  </div>
+  <form method="get" class="row" data-autosubmit>
+    <input type="hidden" name="show" value="{{ active }}">
+    <select name="flag" aria-label="Filter by risk area" style="width:auto">
+      <option value="">All risk areas</option>
+      {% for f in flags %}<option value="{{ f.key }}"{% if f.key == flag %} selected{% endif %}>{{ f.label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn small">Filter</button></noscript>
+  </form>
+</div>
+
+<div class="card flush">
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Board</th><th>Project</th><th>Risk areas</th><th>Forms</th><th>Next due</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% with p=r.project %}
+      <tr>
+        <td><span class="code-tag">{{ p.code }}</span></td>
+        <td class="title-cell"><a href="{% url 'safety:review' fair.slug p.pk %}">{{ p.title }}</a><span class="muted">{{ p.students.all|join:", " }} · {{ p.school.name|default:"" }}</span></td>
+        <td><div class="chips">{% for label in p.flag_labels %}<span class="pill violet plain">{{ label }}</span>{% empty %}<span class="faint small">None</span>{% endfor %}</div></td>
+        <td style="min-width:200px">
+          <div class="chips">{% for f in r.forms %}<span class="badge {% if f.status == 'approved' %}brand{% elif f.status == 'submitted' %}{% elif f.status == 'returned' %}amber{% elif f.prior_approval %}red{% endif %}" title="Form {{ f.code }}: {{ f.get_status_display }}" {% if f.status == 'submitted' %}style="background:var(--blue-soft);border-color:#cbd9f7;color:var(--blue-ink)"{% endif %}>{{ f.code }}</span>{% endfor %}</div>
+          <div class="progress thin"><span style="width:{{ r.state.percent }}%"></span></div>
+        </td>
+        <td class="small">{% if r.next_due %}{{ r.next_due|date:"M j" }}{% if r.prior_open %} <span class="badge amber" title="A form that must be approved before experimentation is outstanding">prior</span>{% endif %}{% else %}—{% endif %}</td>
+        <td class="num">{% if p.waiting %}<a class="btn small primary" href="{% url 'safety:review' fair.slug p.pk %}">Review {{ p.waiting }}</a>{% else %}<a class="btn small" href="{% url 'safety:review' fair.slug p.pk %}">Open</a>{% endif %}</td>
+      </tr>
+      {% endwith %}
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+    <div class="empty"><div class="big">✨</div>Nothing here. {% if active == 'needs-review' %}The queue is clear.{% endif %}</div>
+  {% endif %}
+</div>
+<p class="small muted" style="margin-top:12px"><span class="badge" style="background:var(--blue-soft);border-color:#cbd9f7;color:var(--blue-ink)">4</span> waiting for you · <span class="badge brand">1B</span> approved · <span class="badge amber">5A</span> returned · <span class="badge red">6A</span> missing, needed before experimentation · <span class="badge">7</span> missing</p>
+{% endblock %}

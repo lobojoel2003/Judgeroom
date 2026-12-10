@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Assignments{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Director</div><h1>Judge assignments</h1></div>
+  <div class="actions">
+    <form method="post" action="{% url 'judging:clear-assignments' fair.slug %}" data-confirm="Remove automatic assignments that don't have a score yet?">{% csrf_token %}<button class="btn" type="submit">Clear automatic</button></form>
+    <form method="post" action="{% url 'judging:auto-assign' fair.slug %}">{% csrf_token %}<button class="btn primary" type="submit">Auto-assign judges</button></form>
+  </div>
+</div>
+{% include "judging/_tabs.html" with tab="assignments" %}
+<div class="grid cols-3" style="margin-bottom:18px">
+  <div class="card stat"><div class="label">Fully covered</div><div class="value">{{ covered }}<small> / {{ total }}</small></div><div class="sub">{{ fair.judges_per_project }} judges per project</div></div>
+  <div class="card stat"><div class="label">Judges</div><div class="value">{{ load|length }}</div><div class="sub">Up to {{ fair.max_projects_per_judge }} boards each</div></div>
+  <div class="card stat"><div class="label">Not cleared yet</div><div class="value">{{ waiting }}</div><div class="sub">Assigned once the safety committee clears them</div></div>
+</div>
+<div class="split">
+  <div class="stack">
+    {% for category, rows in groups %}
+      <div class="card flush">
+        <div class="card-head"><h3>{{ category.name|default:"No category" }}</h3><span class="small muted">{{ rows|length }} project{{ rows|length|pluralize }}</span></div>
+        <table class="table compact">
+          <tbody>
+          {% for r in rows %}
+            <tr>
+              <td style="width:100px"><span class="code-tag">{{ r.project.code }}</span></td>
+              <td class="title-cell">{{ r.project.title|truncatechars:60 }}</td>
+              <td><div class="chips">{% for j in r.judges %}<a class="chip{% if j.scored %} ok{% endif %}" href="{% url 'judging:judge' fair.slug j.assignment.judge_id %}" title="{% if j.scored %}Scored{% else %}Not scored yet{% endif %}">{% if j.scored %}✓ {% endif %}{{ j.assignment.judge.name }}</a>{% endfor %}{% if not r.covered %}<span class="badge amber">needs {{ r.missing }} more</span>{% endif %}</div></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% empty %}
+      <div class="card empty"><div class="big">🗂️</div>No cleared projects yet. Projects appear here once the safety committee clears them.</div>
+    {% endfor %}
+  </div>
+  <div class="card flush sticky">
+    <div class="card-head"><h3>Judge load</h3></div>
+    <table class="table compact">
+      <thead><tr><th>Judge</th><th class="num">Boards</th><th class="num">Scored</th></tr></thead>
+      <tbody>
+      {% for j in load %}
+        <tr><td><a href="{% url 'judging:judge' fair.slug j.pk %}">{{ j.name }}</a></td><td class="num">{{ j.n }}</td><td class="num">{{ j.done }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">No judges yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

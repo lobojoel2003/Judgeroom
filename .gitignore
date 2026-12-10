@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Django runtime
+*.sqlite3
+/media/
+/staticfiles/
+.env
+
+# Build metadata written by CI
+judgeroom/BUILD
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store

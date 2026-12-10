@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Judgeroom">
+  <rect width="64" height="64" rx="16" fill="#0e7c66"/>
+  <path d="M25 11.5h14a1.5 1.5 0 0 1 0 3h-1.5v11.2l11.4 19.6A4.6 4.6 0 0 1 44.9 52H19.1a4.6 4.6 0 0 1-4-6.7l11.4-19.6V14.5H25a1.5 1.5 0 0 1 0-3z" fill="#ffffff"/>
+  <path d="M21.4 39.5h21.2l3.6 6.2a2.3 2.3 0 0 1-2 3.3H19.8a2.3 2.3 0 0 1-2-3.3z" fill="#f2a93b"/>
+  <path d="M25.6 31.2l4.4 4.3 8.6-9" fill="none" stroke="#0e7c66" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

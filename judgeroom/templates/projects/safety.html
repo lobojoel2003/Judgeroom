@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Safety questions · {{ project.code }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">{{ project.code }} · {{ project.title }}</div><h1>A few questions about your project</h1></div></div>
+{% include "projects/_steps.html" %}
+<div class="split">
+  <form method="post" id="safety-form" novalidate
+        hx-post="{% url 'projects:safety-preview' fair.slug project.pk %}"
+        hx-trigger="change"
+        hx-target="#forms-preview"
+        hx-swap="innerHTML"
+        hx-indicator="#preview-spinner">
+    {% csrf_token %}
+    <p class="muted">Answer honestly; nothing here disqualifies a project. Your answers tell the safety committee which approvals you need, so you can collect signatures <em>before</em> you start experimenting.</p>
+    {% include "projects/_questions.html" %}
+    <div class="form-actions" style="margin-top:18px">
+      <a class="btn ghost" href="{% url 'projects:basics' fair.slug project.pk %}">← Project details</a>
+      <button class="btn primary big" type="submit">Save answers →</button>
+    </div>
+  </form>
+  <aside class="sticky">
+    <div class="card">
+      <div class="card-head"><h2>Forms you'll need</h2><span id="preview-spinner" class="preview-spinner small muted">updating…</span></div>
+      <div id="forms-preview" aria-live="polite">{% include "projects/_forms_preview.html" %}</div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

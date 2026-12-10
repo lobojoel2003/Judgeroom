@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in Judgeroom doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in the page footer, for example "v1.0.0 · build 12".
+  - type: dropdown
+    id: role
+    attributes:
+      label: Your role
+      options: [Student, Judge, Safety reviewer, Fair director, Site administrator]
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Browser, phone model, screenshots. Please don't include students' personal information.

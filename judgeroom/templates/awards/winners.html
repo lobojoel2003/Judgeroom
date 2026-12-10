@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Winners{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">{{ fair.name }}</div><h1>Winners</h1></div></div>
+{% if preview %}<div class="alert warning" style="margin-bottom:16px"><div>Preview: results aren't published yet. Only directors can see this page.</div></div>{% endif %}
+<div class="stack">
+  {% for s in slides %}{% if s.entries %}
+    <div class="card">
+      <div class="eyebrow">{{ s.subheading }}</div>
+      <h2 style="margin-top:4px">{{ s.heading }}</h2>
+      <ul class="activity">
+        {% for e in s.entries reversed %}<li class="row between"><span><strong>{{ e.label }}</strong> · {{ e.title }}<br><span class="muted small">{{ e.students }}{% if e.school %} · {{ e.school }}{% endif %}</span></span><span class="code-tag">{{ e.code }}</span></li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}{% empty %}
+    <div class="card empty">No awards yet.</div>
+  {% endfor %}
+</div>
+{% endblock %}

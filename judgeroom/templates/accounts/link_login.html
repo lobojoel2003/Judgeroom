@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth">
+  <div class="card" style="text-align:center">
+    <div class="avatar" style="width:56px;height:56px;font-size:1.3rem;margin:0 auto 14px">{{ link_user.display_name|slice:":1"|upper }}</div>
+    <h1>Welcome, {{ link_user.display_name }}</h1>
+    <p class="muted">Tap below to sign in on this device as {{ link_user.email }}.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.GET.next }}">
+      <button class="btn primary block big" type="submit">Continue</button>
+    </form>
+    <p class="small faint" style="margin-top:16px">Not you? Close this page.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Score {{ project.code }}{% endblock %}
+{% block sw %}on{% endblock %}
+{% block main_class %}judge-page{% endblock %}
+{% block content %}
+<div data-judge-fair="{{ fair.slug }}" data-api="{% url 'judging:api-score' fair.slug %}">
+  {% include "judging/_sync.html" %}
+  <div class="score-head">
+    <div class="row between"><a class="small" href="{% url 'judging:home' fair.slug %}">← My boards</a>{% if existing %}<span class="pill approved">Scored {{ existing.total }}/{{ existing.max_total }}</span>{% endif %}</div>
+    <h1><span class="code-tag">{{ project.code }}</span> {{ project.title }}</h1>
+    <div class="muted small">{{ project.category.name }}{% if rubric %} · {{ rubric.name }}{% endif %}</div>
+    {% if project.summary %}<p class="small" style="margin:8px 0 0">{{ project.summary }}</p>{% endif %}
+  </div>
+  {% for w in gate.warnings %}<div class="alert warning" style="margin-bottom:12px"><div><strong>Heads up:</strong> {{ w.reason }}. The director assigned you anyway; score only if you can be impartial.</div></div>{% endfor %}
+  {% if error %}<div class="alert error" style="margin-bottom:12px">{{ error }}</div>{% endif %}
+
+  <form method="post" data-score-form data-project="{{ project.code }}" data-home="{% url 'judging:home' fair.slug %}">
+    {% csrf_token %}
+    <div class="alert error" data-error hidden style="margin-bottom:12px"></div>
+    {% for c, value in rows %}
+      <div class="crit{% if value is None %} unset{% endif %}" data-crit="{{ c.pk }}">
+        <div class="crit-top">
+          <div class="name">{{ c.name }}</div>
+          <div class="val"><span data-val>{% if value is None %}–{% else %}{{ value }}{% endif %}</span><small>/{{ c.max_points }}</small></div>
+        </div>
+        {% if c.description %}<div class="desc">{{ c.description }}</div>{% endif %}
+        <div data-plain class="field" style="margin:8px 0 0">
+          <label for="c-{{ c.pk }}" class="sr-only">{{ c.name }}</label>
+          <input type="number" inputmode="numeric" id="c-{{ c.pk }}" name="c-{{ c.pk }}" min="0" max="{{ c.max_points }}" value="{{ value|default_if_none:'' }}" required>
+        </div>
+        <div data-enhanced hidden>
+          <div class="stepper">
+            <button type="button" data-dec aria-label="Decrease {{ c.name }}">−</button>
+            <input type="range" min="0" max="{{ c.max_points }}" step="1" value="{{ value|default_if_none:0 }}" aria-label="{{ c.name }}">
+            <button type="button" data-inc aria-label="Increase {{ c.name }}">+</button>
+          </div>
+          <div class="quick" aria-label="Quick picks">
+            {% for q in c.quick_values %}<button type="button" value="{{ q }}">{{ q }}</button>{% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+    <div class="crit">
+      <label class="name" for="comments">Feedback for the student</label>
+      <div class="desc">Shared with the student after the fair. Be kind and specific.</div>
+      <textarea id="comments" name="comments" rows="4" placeholder="What was strong? What could they explore next?">{{ comments }}</textarea>
+    </div>
+    <div class="total-bar">
+      <div class="inner">
+        <div class="sum"><span data-total>{{ existing.total|default:0 }}</span><small>/{{ rubric.max_total }}</small></div>
+        <button class="btn primary big" type="submit" data-submit>Save score</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="{% static 'judgeroom/js/judge.js' %}" defer></script>{% endblock %}

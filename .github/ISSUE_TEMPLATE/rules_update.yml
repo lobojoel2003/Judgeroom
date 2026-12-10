@@ -1,0 +1,24 @@
+name: Forms rules update
+description: The forms rules for a season are wrong or a new season is out
+labels: [rules]
+body:
+  - type: input
+    id: season
+    attributes:
+      label: Season
+      placeholder: 2027-28
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What needs to change?
+      description: Which question, form or condition, and what the official rules say.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Link to the official rule
+    validations:
+      required: true

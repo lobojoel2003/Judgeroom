@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Exports{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Director</div><h1>Exports &amp; hand-off</h1></div></div>
+{% include "fairs/_manage_tabs.html" with tab="exports" %}
+<div class="split">
+  <div class="card flush">
+    <div class="card-head"><h2>Spreadsheets (CSV)</h2></div>
+    <table class="table">
+      <tbody>
+      {% for key, label, help in exports %}
+        <tr><td class="title-cell">{{ label }}<span class="muted">{{ help }}</span></td><td class="num"><a class="btn small" href="{% url 'awards:csv' fair.slug key %}">Download</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="stack">
+    <div class="card dark">
+      <div class="eyebrow" style="color:var(--amber)">Next-level fair</div>
+      <h2 style="margin-top:6px">Hand-off to {{ fair.next_fair_name|default:"the next fair" }}</h2>
+      <p style="color:#cfe7df">{{ advancing }} project{{ advancing|pluralize }} marked as advancing. The hand-off file carries students, sponsors, safety answers, approved forms, awards and normalized scores. Another Judgeroom fair can import it directly.</p>
+      <div class="actions"><a class="btn" href="{% url 'awards:handoff-json' fair.slug %}">Download JSON</a><a class="btn" href="{% url 'awards:csv' fair.slug 'handoff' %}">Download CSV</a></div>
+    </div>
+    <div class="card">
+      <h3>Printables</h3>
+      <div class="actions">
+        <a class="btn" href="{% url 'judging:labels' fair.slug %}">Board labels with QR codes</a>
+        <a class="btn" href="{% url 'awards:slides-pdf' fair.slug %}">Awards slides (PDF)</a>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Receiving projects?</h3>
+      <p class="small muted">If projects are advancing <em>to</em> this fair from a lower-level Judgeroom fair, import their hand-off file.</p>
+      <a class="btn" href="{% url 'awards:import' fair.slug %}">Import a hand-off file</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

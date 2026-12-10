@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Import hand-off{% endblock %}
+{% block content %}
+<div class="container mid" style="padding:0">
+  <div class="page-head"><div><div class="eyebrow">Director</div><h1>Import advancing projects</h1></div></div>
+  <form method="post" enctype="multipart/form-data" class="card">
+    {% csrf_token %}
+    <p>Upload the <code>handoff.json</code> file from a lower-level fair. Each advancing project is registered here and sent to your safety committee for re-review. Students get accounts they can claim with “Forgot your password?”.</p>
+    <div class="row"><input type="file" name="file" accept=".json,application/json" required><button class="btn primary" type="submit">Import</button></div>
+  </form>
+  {% if report %}
+  <div class="card" style="margin-top:16px">
+    <h2>Imported {{ report.created|length }} project{{ report.created|length|pluralize }}</h2>
+    <ul class="activity">{% for p in report.created %}<li><span class="code-tag">{{ p.code }}</span> <a href="{% url 'safety:review' fair.slug p.pk %}">{{ p.title }}</a></li>{% endfor %}</ul>
+    {% if report.skipped %}<h3 style="margin-top:14px">Skipped</h3><ul class="small muted">{% for s in report.skipped %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

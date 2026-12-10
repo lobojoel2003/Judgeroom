@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Team{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Director</div><h1>Fair team</h1></div></div>
+{% include "fairs/_manage_tabs.html" with tab="team" %}
+<div class="split">
+  <div class="card flush">
+    <div class="card-head"><h2>Directors and safety reviewers</h2></div>
+    <table class="table">
+      <thead><tr><th>Name</th><th>Role</th><th>Sign-in link</th><th></th></tr></thead>
+      <tbody>
+      {% for r in staff %}
+        <tr>
+          <td class="title-cell">{{ r.user }}<span class="muted">{{ r.user.email }}</span></td>
+          <td>{{ r.get_role_display }}</td>
+          <td>{% if r.link %}<button class="btn small" data-copy="{{ r.link }}">Copy link</button>{% else %}<span class="faint small">Uses a password</span>{% endif %}</td>
+          <td class="num"><form method="post" action="{% url 'fairs:team-remove' fair.slug r.pk %}" data-confirm="Remove {{ r.user }} as {{ r.get_role_display|lower }}?">{% csrf_token %}<button class="btn small ghost">Remove</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <form method="post" class="card">
+    {% csrf_token %}
+    <h2>Add someone</h2>
+    <p class="small muted">They'll get an email with a sign-in link. Safety reviewers see the review queue and paperwork; directors see everything.</p>
+    {% include "_field.html" with field=form.email %}
+    <div class="form-grid">
+      {% include "_field.html" with field=form.first_name %}
+      {% include "_field.html" with field=form.last_name %}
+    </div>
+    {% include "_field.html" with field=form.role %}
+    <button class="btn primary block" type="submit">Add to team</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "judgeroom"
+dynamic = ["version"]
+description = "Science fair registration, safety review and judging."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+authors = [{ name = "Judgeroom contributors" }]
+keywords = ["science fair", "judging", "django", "education", "safety review"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Web Environment",
+  "Framework :: Django",
+  "Framework :: Django :: 6.1",
+  "Intended Audience :: Education",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Education",
+]
+dependencies = [
+  "Django>=6.1,<6.2",
+  "dj-database-url>=2.3",
+  "gunicorn>=23",
+  "psycopg[binary]>=3.2",
+  "PyYAML>=6.0",
+  "reportlab>=4.2",
+  "segno>=1.6",
+  "whitenoise>=6.9",
+]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2",
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "pytest-django>=4.9",
+  "ruff>=0.8",
+]
+
+[project.urls]
+Homepage = "https://github.com/lobojoel2003/Judgeroom"
+Issues = "https://github.com/lobojoel2003/Judgeroom/issues"
+Changelog = "https://github.com/lobojoel2003/Judgeroom/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "judgeroom.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["judgeroom*"]
+
+[tool.setuptools.package-data]
+judgeroom = [
+  "BUILD",
+  "rules/data/*.yaml",
+  "templates/**/*",
+  "static/**/*",
+  "*/fixtures/*",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["ignore::DeprecationWarning:reportlab.*"]
+
+[tool.coverage.run]
+source = ["judgeroom"]
+omit = ["judgeroom/*/migrations/*", "judgeroom/wsgi.py", "judgeroom/asgi.py"]
+
+[tool.coverage.report]
+skip_covered = true
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["judgeroom/*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "C4", "RUF"]
+ignore = ["RUF012", "DJ001"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["judgeroom"]

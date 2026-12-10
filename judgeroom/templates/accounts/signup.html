@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+<div class="auth">
+  <div class="card">
+    <h1>Create your account</h1>
+    <p class="muted">Students: one account per project team is enough. You can add teammates when you register.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="form-grid">
+        {% include "_field.html" with field=form.first_name %}
+        {% include "_field.html" with field=form.last_name %}
+      </div>
+      {% include "_field.html" with field=form.email %}
+      {% include "_field.html" with field=form.password1 %}
+      {% include "_field.html" with field=form.password2 %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn primary block big" type="submit">Create account</button>
+    </form>
+    <hr>
+    <p class="small">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}

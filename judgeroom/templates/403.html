@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <div class="card empty">
+    <div class="big">🔒</div>
+    <h1>This page isn't for your role</h1>
+    <p>You're signed in as {{ user.email }}{% if fair %}, but you don't have access to this part of {{ fair.name }}{% endif %}.</p>
+    <p class="muted">If you think this is a mistake, ask the fair director to add you.</p>
+    {% if fair %}<a class="btn" href="{{ fair.get_absolute_url }}">Back to {{ fair.name }}</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

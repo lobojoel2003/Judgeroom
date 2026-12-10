@@ -1,0 +1,39 @@
+<div class="card flush" id="cat-{{ cat.category.pk|default:'none' }}">
+  <div class="card-head"><h2>{{ cat.category.name|default:"No category" }}</h2><span class="small muted">{{ cat.scored }} of {{ cat.rows|length }} scored</span></div>
+  <div class="table-wrap"><table class="table compact results-table">
+    <thead><tr><th style="width:48px">Rank</th><th>Project</th><th class="num" title="Average raw score, % of rubric">Raw</th><th class="num" title="Normalized score and the adjustment from raw">Normalized</th><th>Place</th><th title="Advances to the next fair">Adv.</th><th title="Best in fair">Best</th></tr></thead>
+    <tbody>
+    {% for row in cat.rows %}
+      <tr>
+        <td>{% if row.rank %}<span class="rank{% if row.rank <= 3 %} r{{ row.rank }}{% endif %}">{{ row.rank }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
+        <td class="title-cell"><span class="code-tag">{{ row.project.code }}</span><span style="display:block;margin-top:3px">{{ row.project.title|truncatechars:70 }}</span><span class="muted">{{ row.project.students.all|join:", " }} · {% if row.standing %}{{ row.standing.judge_count }} judge{{ row.standing.judge_count|pluralize }}{% else %}not scored{% endif %}{% for s in row.specials %} · 🏅 {{ s.name }}{% endfor %}</span></td>
+        <td class="num">{% if row.standing %}{{ row.standing.raw_mean|floatformat:1 }}{% else %}—{% endif %}</td>
+        <td class="num">{% if row.standing %}<strong>{{ row.standing.normalized|floatformat:1 }}</strong> <span class="small {% if row.adjustment >= 0.05 %}delta-up{% elif row.adjustment <= -0.05 %}delta-down{% else %}faint{% endif %}">{% if row.adjustment >= 0.05 %}+{% endif %}{{ row.adjustment|floatformat:1 }}</span>{% else %}—{% endif %}</td>
+        <td>
+          <form method="post" action="{% url 'awards:update' fair.slug row.project.pk %}" hx-post="{% url 'awards:update' fair.slug row.project.pk %}" hx-trigger="change" hx-target="#cat-{{ cat.category.pk|default:'none' }}" hx-swap="outerHTML">
+            {% csrf_token %}<input type="hidden" name="field" value="place">
+            <select class="place" name="value" aria-label="Place for {{ row.project.code }}">
+              {% for value, label in places %}<option value="{{ value }}"{% if row.place == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <noscript><button class="btn small">Set</button></noscript>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="{% url 'awards:update' fair.slug row.project.pk %}" hx-post="{% url 'awards:update' fair.slug row.project.pk %}" hx-trigger="change" hx-target="#cat-{{ cat.category.pk|default:'none' }}" hx-swap="outerHTML">
+            {% csrf_token %}<input type="hidden" name="field" value="advances">
+            <label class="inline-check"><input type="checkbox" name="value"{% if row.project.advances %} checked{% endif %} aria-label="{{ row.project.code }} advances"> <span class="sr-only">Advances</span></label>
+            <noscript><button class="btn small">Save</button></noscript>
+          </form>
+        </td>
+        <td>
+          <form method="post" action="{% url 'awards:update' fair.slug row.project.pk %}" hx-post="{% url 'awards:update' fair.slug row.project.pk %}" hx-trigger="change" hx-target="#cat-{{ cat.category.pk|default:'none' }}" hx-swap="outerHTML">
+            {% csrf_token %}<input type="hidden" name="field" value="best">
+            <label class="inline-check" title="Best in fair"><input type="checkbox" name="value"{% if row.best_in_fair %} checked{% endif %} aria-label="{{ row.project.code }} best in fair"> {% if row.best_in_fair %}🏆{% endif %}</label>
+            <noscript><button class="btn small">Save</button></noscript>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>

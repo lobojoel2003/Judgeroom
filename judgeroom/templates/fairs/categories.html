@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Director</div><h1>Categories</h1></div></div>
+{% include "fairs/_manage_tabs.html" with tab="categories" %}
+<form method="post" class="card flush">
+  {% csrf_token %}
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="alert error">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th style="width:110px">Code</th><th>Name</th><th>Description</th><th style="width:90px">Order</th><th style="width:70px">Delete</th></tr></thead>
+    <tbody>
+    {% for f in formset %}
+      <tr>
+        <td>{{ f.id }}{{ f.code }}{{ f.code.errors }}</td>
+        <td>{{ f.name }}{{ f.name.errors }}</td>
+        <td>{{ f.description }}</td>
+        <td>{{ f.order }}</td>
+        <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="form-actions" style="padding:0 20px 18px"><span class="small muted">Codes appear on board labels (for example <span class="code-tag">CHEM-007</span>). Save to get more empty rows.</span><button class="btn primary" type="submit">Save categories</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Director</div><h1>Fair settings</h1></div></div>
+{% include "fairs/_manage_tabs.html" with tab="settings" %}
+<form method="post" class="stack">
+  {% csrf_token %}
+  <div class="card">
+    <h2>The fair</h2>
+    <div class="form-grid">
+      {% include "_field.html" with field=form.name %}
+      {% include "_field.html" with field=form.slug %}
+      {% include "_field.html" with field=form.level %}
+      {% include "_field.html" with field=form.season %}
+      {% include "_field.html" with field=form.tagline full=1 %}
+      {% include "_field.html" with field=form.location %}
+      {% include "_field.html" with field=form.contact_email %}
+      {% include "_field.html" with field=form.next_fair_name %}
+      {% include "_check.html" with field=form.affiliated full=1 %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>Dates</h2>
+    <p class="small muted">Changing a date updates the due date on every student's form checklist.</p>
+    <div class="form-grid">
+      {% include "_field.html" with field=form.registration_deadline %}
+      {% include "_field.html" with field=form.paperwork_deadline %}
+      {% include "_field.html" with field=form.fair_date %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>Registration and judging</h2>
+    <div class="form-grid">
+      {% include "_field.html" with field=form.max_team_size %}
+      {% include "_field.html" with field=form.judges_per_project %}
+      {% include "_field.html" with field=form.max_projects_per_judge %}
+      {% include "_field.html" with field=form.advance_per_category %}
+      {% include "_check.html" with field=form.registration_open %}
+      {% include "_check.html" with field=form.judging_open %}
+      {% include "_check.html" with field=form.allow_unassigned_scoring %}
+      {% include "_check.html" with field=form.results_published %}
+    </div>
+  </div>
+  <div class="form-actions"><button class="btn primary" type="submit">Save settings</button></div>
+</form>
+{% endblock %}

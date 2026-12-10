@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Review {{ project.code }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="row" style="margin-bottom:8px"><a class="small" href="{% url 'safety:queue' fair.slug %}">← Queue</a><span class="code-tag">{{ project.code }}</span>{% include "_pill.html" with status=project.status label=project.get_status_display %}</div>
+    <h1>{{ project.title }}</h1>
+    <div class="muted">{{ students|join:", " }} · grade {% for s in students %}{{ s.grade }}{% if not forloop.last %}/{% endif %}{% endfor %}{% if project.school %} · {{ project.school }}{% endif %}{% if project.category %} · {{ project.category.name }}{% endif %}</div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <div class="card flush">
+      <div class="card-head" style="padding-bottom:6px"><h2>Forms</h2><span class="small muted">{{ state.approved }} of {{ state.required }} approved</span></div>
+      <div style="padding:0 20px 8px"><div class="progress"><span style="width:{{ state.percent }}%"></span></div></div>
+      <ul class="checklist">
+        {% for f in forms %}
+        <li class="check-row" id="form-{{ f.code }}"{% if not f.required %} style="opacity:.6"{% endif %}>
+          <div class="form-code{% if f.prior_approval and not f.is_done %} prior{% endif %}">{{ f.code }}</div>
+          <div>
+            <div style="font-weight:650">{{ f.title }}{% if not f.required %} <span class="badge">No longer needed</span>{% endif %}</div>
+            <div class="meta">{{ f.reason }}</div>
+            <div class="meta">{% if f.prior_approval %}<span class="badge amber">Prior approval</span> {% endif %}{% if f.due_on %}Due {{ f.due_on|date:"M j" }}{% endif %}{% if f.signers %} · Signed by {{ f.signers|join:", " }}{% endif %}</div>
+            {% if f.file %}<div class="meta"><a href="{% url 'safety:download' fair.slug f.pk %}" target="_blank" rel="noopener">📄 {{ f.original_filename|default:"Open upload" }}</a> · {{ f.uploaded_at|date:"M j, g:i a" }}</div>{% endif %}
+            {% if f.reviewed_by %}<div class="meta">{{ f.get_status_display }} by {{ f.reviewed_by.display_name }}, {{ f.reviewed_at|date:"M j" }}{% if f.reviewer_note %}: “{{ f.reviewer_note }}”{% endif %}</div>{% endif %}
+          </div>
+          <div class="controls">
+            {% include "_pill.html" with status=f.status label=f.get_status_display %}
+            {% if f.file and f.required and f.status != 'approved' %}
+              <form method="post" action="{% url 'safety:review-form' fair.slug project.pk f.pk %}" class="review-actions">
+                {% csrf_token %}
+                <input type="text" name="note" placeholder="Note for the student (needed to return)" aria-label="Note for form {{ f.code }}">
+                <button class="btn small" name="decision" value="return" type="submit">Return</button>
+                <button class="btn small primary" name="decision" value="approve" type="submit">Approve</button>
+              </form>
+            {% elif f.status == 'approved' %}
+              <form method="post" action="{% url 'safety:review-form' fair.slug project.pk f.pk %}" class="review-actions" data-confirm="Return the approved form {{ f.code }}? This un-clears the project.">
+                {% csrf_token %}
+                <input type="text" name="note" placeholder="Why it's being returned" aria-label="Note for form {{ f.code }}">
+                <button class="btn small ghost" name="decision" value="return" type="submit">Return</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Decision</h2>
+      <form method="post" action="{% url 'safety:decision' fair.slug project.pk %}">
+        {% csrf_token %}
+        <div class="field"><label for="msg">Message to the student</label><textarea id="msg" name="message" rows="3" placeholder="Required when requesting changes. Optional when clearing."></textarea></div>
+        <div class="form-actions" style="justify-content:space-between">
+          <button class="btn ghost" name="action" value="comment" type="submit">Add comment only</button>
+          <div class="actions">
+            <button class="btn" name="action" value="changes" type="submit">Request changes</button>
+            <button class="btn primary" name="action" value="clear" type="submit"{% if not state.complete %} disabled title="Approve every required form first"{% endif %}>Clear project{% if state.complete %} &amp; next →{% endif %}</button>
+          </div>
+        </div>
+        {% if not state.complete %}<p class="small muted" style="margin:8px 0 0;text-align:right">{{ state.required|add:"0" }} required · {{ state.approved }} approved · {{ state.submitted }} waiting · {{ state.missing }} missing · {{ state.returned }} returned</p>{% endif %}
+      </form>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <h3>Student answers</h3>
+      <ul class="activity">
+        {% for q, a in answers %}<li class="row between" style="flex-wrap:nowrap"><span>{{ q.prompt }}</span><strong style="color:{% if a %}var(--brand-ink){% else %}var(--faint){% endif %}">{{ a|yesno:"Yes,No" }}</strong></li>{% empty %}<li class="muted">Not answered yet.</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Project</h3>
+      {% if project.summary %}<p class="small">{{ project.summary }}</p>{% endif %}
+      <p class="small muted" style="margin:0">Adult sponsor: {{ project.adult_sponsor_name }} &lt;{{ project.adult_sponsor_email }}&gt;{% if project.qualified_scientist_name %}<br>Qualified scientist: {{ project.qualified_scientist_name }}{% if project.qualified_scientist_email %} &lt;{{ project.qualified_scientist_email }}&gt;{% endif %}{% endif %}{% if project.imported_from %}<br>Advanced from {{ project.imported_from }}{% endif %}</p>
+    </div>
+    <div class="card">
+      <h3>Activity</h3>
+      <ul class="activity">
+        {% for e in events %}
+          <li><span class="who">{% if e.actor %}{{ e.actor.display_name }}{% else %}Judgeroom{% endif %}</span> {{ e.get_kind_display|lower }}{% if e.form_code %} {{ e.form_code }}{% endif %} <span class="when">· {{ e.created_at|date:"M j, g:i a" }}</span>{% if e.message %}<blockquote>{{ e.message|linebreaksbr }}</blockquote>{% endif %}</li>
+        {% empty %}<li class="muted">Nothing yet.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

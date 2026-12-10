@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Register &amp; key dates{% endblock %}
+{% block content %}
+<section class="hero">
+  <img class="hero-art" src="{% static 'judgeroom/img/logo.svg' %}" alt="">
+  <div class="eyebrow">{{ fair.get_level_display }} science &amp; engineering fair · {{ fair.season }}</div>
+  <h1>{{ fair.name }}</h1>
+  <p>{% if fair.tagline %}{{ fair.tagline }}{% else %}Register your project, get the exact safety forms you need, and follow it all the way to fair day.{% endif %}</p>
+  <div class="actions" style="margin-top:18px">
+    {% if my_projects %}
+      {% for p in my_projects %}<a class="btn big light" href="{{ p.get_absolute_url }}">Open {{ p.code }}</a>{% endfor %}
+    {% elif fair.registration_is_open %}
+      <a class="btn big light" href="{% url 'projects:register' fair.slug %}">Register a project</a>
+    {% endif %}
+    {% if JUDGE in roles %}<a class="btn big outline" href="{% url 'judging:home' fair.slug %}">Judging</a>{% endif %}
+    {% if fair.results_published %}<a class="btn big outline" href="{% url 'awards:winners' fair.slug %}">Winners</a>{% endif %}
+  </div>
+  <div class="hero-dates">
+    {% for item in fair.timeline %}
+      <div class="hero-date"><div class="k">{{ item.label }}</div><div class="v">{{ item.date|date:"D, M j" }}</div></div>
+    {% endfor %}
+    {% if fair.location %}<div class="hero-date"><div class="k">Where</div><div class="v">{{ fair.location }}</div></div>{% endif %}
+  </div>
+</section>
+
+<div class="split" style="margin-top:24px">
+  <div class="stack">
+    <div class="card">
+      <h2>How registration works</h2>
+      <ol class="timeline">
+        <li class="past"><div><strong>Create an account and describe your project.</strong><div class="when">Title, category, school, team members and your adult sponsor.</div></div></li>
+        <li class="past"><div><strong>Answer a few plain questions.</strong><div class="when">Does it involve people? Animals? Bacteria? Your answers decide which approval forms you need and when they're due.</div></div></li>
+        <li class="past"><div><strong>Upload your signed forms.</strong><div class="when">Forms marked <span class="badge amber">Before you start</span> must be approved before you begin experimenting.</div></div></li>
+        <li><div><strong>The safety committee reviews and clears your project.</strong><div class="when">You'll see feedback on your project page. Cleared projects are ready for fair day.</div></div></li>
+      </ol>
+    </div>
+    {% if categories %}
+    <div class="card">
+      <h2>Categories</h2>
+      <div class="chips">{% for c in categories %}<span class="chip"><span class="mono faint">{{ c.code }}</span> {{ c.name }}</span>{% endfor %}</div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3>Key dates</h3>
+      <ul class="timeline">
+        {% for item in fair.timeline %}
+          <li class="{% if item.past %}past{% elif item.days <= 14 %}soon{% endif %}"><div><strong>{{ item.label }}</strong><div class="when">{{ item.date|date:"l, F j, Y" }}{% if not item.past %} · {% if item.days == 0 %}today{% else %}in {{ item.days }} day{{ item.days|pluralize }}{% endif %}{% endif %}</div></div></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Rules</h3>
+      <p class="small muted">Forms follow <strong>{{ ruleset.title }}</strong>{% if ruleset.source_name %}, based on the {{ ruleset.source_name }}{% endif %}.{% if fair.affiliated %} Projects must be cleared by the safety committee before they can be judged.{% endif %}</p>
+      {% if ruleset.source_url %}<a class="small" href="{{ ruleset.source_url }}" rel="noopener">Read the official rules ↗</a>{% endif %}
+    </div>
+    {% if fair.contact_email %}<div class="card"><h3>Questions?</h3><p class="small">Email the fair at <a href="mailto:{{ fair.contact_email }}">{{ fair.contact_email }}</a>.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

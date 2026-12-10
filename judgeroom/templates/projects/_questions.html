@@ -1,0 +1,10 @@
+{% for q, field in questions %}
+  <div class="question{% if q.show_if %} follow-up{% endif %}" data-question="{{ q.key }}" role="radiogroup" aria-labelledby="q-{{ q.key }}"{% if q.key not in visible %} hidden{% endif %}>
+    <div class="prompt" id="q-{{ q.key }}">{{ q.prompt }}</div>
+    <div class="yesno">
+      {% for radio in field %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+    </div>
+    {% if q.help %}<div class="help">{{ q.help }}</div>{% endif %}
+    {{ field.errors }}
+  </div>
+{% endfor %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ judge.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="row" style="margin-bottom:6px"><a class="small" href="{% url 'judging:judges' fair.slug %}">← Judges</a></div><h1>{{ judge.name }}</h1><div class="muted">{{ judge.email }}{% if judge.organization %} · {{ judge.organization }}{% endif %}</div></div>
+  <div class="actions">
+    {% if link %}<button class="btn" data-copy="{{ link }}">Copy sign-in link</button>{% endif %}
+    <form method="post" action="{% url 'judging:send-link' fair.slug judge.pk %}">{% csrf_token %}<button class="btn" name="action" value="email" type="submit">Email sign-in link</button></form>
+  </div>
+</div>
+<div class="split">
+  <div class="stack">
+    <div class="card flush">
+      <div class="card-head"><h2>Assigned boards</h2><span class="small muted">{{ assignments|length }} of {{ fair.max_projects_per_judge }} max</span></div>
+      {% if assignments %}
+      <table class="table">
+        <tbody>
+        {% for row in assignments %}
+          <tr>
+            <td style="width:110px"><span class="code-tag">{{ row.a.project.code }}</span></td>
+            <td class="title-cell">{{ row.a.project.title }}<span class="muted">{{ row.a.project.category.name }}{% if row.a.automatic %} · auto{% endif %}</span>
+              {% for c in row.conflicts %}<div class="small" style="color:{% if c.blocks %}var(--red-ink){% else %}var(--amber-ink){% endif %}">⚠ {{ c.reason }}</div>{% endfor %}</td>
+            <td>{% if row.scored %}<span class="pill approved">Scored</span>{% else %}<span class="pill draft">Not yet</span>{% endif %}</td>
+            <td class="num"><form method="post" action="{% url 'judging:unassign' fair.slug judge.pk row.a.pk %}">{% csrf_token %}<button class="btn small ghost" type="submit">Remove</button></form></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="empty">No boards assigned.</div>{% endif %}
+      {% if candidates %}
+      <form method="post" action="{% url 'judging:assign' fair.slug judge.pk %}" class="row" style="padding:14px 20px;border-top:1px solid var(--line)">
+        {% csrf_token %}
+        <select name="project" style="flex:1;min-width:220px" aria-label="Board to assign">
+          {% for c in candidates %}
+            <option value="{{ c.project.pk }}"{% if c.blocked %} disabled{% endif %}>{{ c.project.code }} · {{ c.project.title|truncatechars:50 }}{% if c.blocked %} — blocked: {{ c.conflicts.0.reason }}{% elif c.conflicts %} — warning: {{ c.conflicts.0.reason }}{% elif not c.in_category %} — outside their categories{% endif %}</option>
+          {% endfor %}
+        </select>
+        <button class="btn" type="submit">Assign</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="card">
+      <h3>Sign-in</h3>
+      {% if link %}
+        <p class="small muted">This judge signs in with a personal link, valid for {{ invite_days }} days. Anyone with the link can score as them, so send it only to the judge.</p>
+        <div class="row"><input type="text" readonly value="{{ link }}" onclick="this.select()" style="flex:1;font-family:var(--mono);font-size:.8rem"><button class="btn small" data-copy="{{ link }}">Copy</button></div>
+        <form method="post" action="{% url 'judging:send-link' fair.slug judge.pk %}" style="margin-top:10px" data-confirm="Old links will stop working. Continue?">{% csrf_token %}<button class="btn small ghost" name="action" value="reset" type="submit">Invalidate old links</button></form>
+      {% else %}
+        <p class="small muted">This judge has set a password and signs in normally.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="stack">
+    <form method="post" class="card">
+      {% csrf_token %}
+      <h2>Details and conflicts</h2>
+      <div class="form-grid">
+        {% include "_field.html" with field=form.first_name %}
+        {% include "_field.html" with field=form.last_name %}
+        {% include "_field.html" with field=form.email full=1 %}
+        {% include "_field.html" with field=form.organization full=1 %}
+        {% include "_field.html" with field=form.school_name %}
+        {% include "_field.html" with field=form.school_city %}
+      </div>
+      <datalist id="school-list">{% for s in schools %}<option value="{{ s.name }}">{{ s.city }}</option>{% endfor %}</datalist>
+      <div class="field"><span class="label">Categories</span>{{ form.categories }}</div>
+      {% include "_field.html" with field=form.declared_conflicts %}
+      {% include "_field.html" with field=form.notes %}
+      <button class="btn primary block" type="submit">Save</button>
+    </form>
+    <form method="post" action="{% url 'judging:remove' fair.slug judge.pk %}" data-confirm="Remove {{ judge.name }} from this fair's judges?">{% csrf_token %}<button class="btn small ghost danger" type="submit">Remove judge</button></form>
+  </div>
+</div>
+{% endblock %}

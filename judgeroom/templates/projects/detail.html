@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ project.code }} · {{ project.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="row" style="margin-bottom:8px"><span class="code-tag">{{ project.code }}</span>{% include "_pill.html" with status=project.status label=project.get_status_display %}{% if project.category %}<span class="muted small">{{ project.category.name }}</span>{% endif %}</div>
+    <h1>{{ project.title }}</h1>
+    <div class="muted">{{ students|join:", " }}{% if project.school %} · {{ project.school }}{% endif %}</div>
+  </div>
+  {% if is_owner %}
+  <div class="actions">
+    {% if project.status != 'approved' and project.status != 'withdrawn' %}<a class="btn" href="{% url 'projects:basics' fair.slug project.pk %}">Edit details</a>{% endif %}
+    {% if project.safety_editable %}<a class="btn" href="{% url 'projects:safety' fair.slug project.pk %}">Edit safety answers</a>{% endif %}
+  </div>
+  {% elif is_reviewer %}
+  <div class="actions"><a class="btn primary" href="{% url 'safety:review' fair.slug project.pk %}">Open in safety review</a></div>
+  {% endif %}
+</div>
+{% if is_owner %}{% include "projects/_steps.html" %}{% endif %}
+
+{% if is_owner %}
+  {% if project.status == 'draft' %}
+    <div class="card tinted" style="margin-bottom:18px">
+      <div class="row between">
+        <div>
+          <h2 style="margin-bottom:4px">{% if project.has_answers %}Ready when you are{% else %}Next: answer the safety questions{% endif %}</h2>
+          <div class="small" style="color:var(--brand-ink)">{% if project.has_answers %}Submit to send your project to the safety committee. You can keep uploading forms after you submit.{% else %}Your answers decide which forms you need.{% endif %}</div>
+        </div>
+        {% if project.has_answers %}
+          <form method="post" action="{% url 'projects:submit' fair.slug project.pk %}">{% csrf_token %}<button class="btn primary big" type="submit">Submit for review</button></form>
+        {% else %}
+          <a class="btn primary big" href="{% url 'projects:safety' fair.slug project.pk %}">Answer questions</a>
+        {% endif %}
+      </div>
+    </div>
+  {% elif project.status == 'changes' %}
+    <div class="alert warning" style="margin-bottom:18px">
+      <div style="flex:1"><strong>The safety committee asked for changes.</strong>
+        {% for e in events %}{% if e.kind == 'changes' %}<blockquote style="margin:8px 0 0">{{ e.message|linebreaksbr }}</blockquote>{% endif %}{% endfor %}
+        <div class="small" style="margin-top:8px">Fix the returned forms below (or update your answers), then resubmit.</div>
+      </div>
+      <form method="post" action="{% url 'projects:submit' fair.slug project.pk %}">{% csrf_token %}<button class="btn primary" type="submit">Resubmit</button></form>
+    </div>
+  {% elif project.status == 'submitted' %}
+    <div class="alert info" style="margin-bottom:18px"><div><strong>Waiting for safety review.</strong> {% if state.missing or state.returned %}Upload the {{ state.missing|add:state.returned }} remaining form{{ state.missing|add:state.returned|pluralize }} before {{ fair.paperwork_deadline|date:"F j" }}.{% else %}All forms are in. The committee will review them soon.{% endif %}</div></div>
+  {% elif project.status == 'approved' %}
+    <div class="alert success" style="margin-bottom:18px"><div><strong>Cleared for the fair!</strong> Your board number is <span class="code-tag">{{ project.code }}</span>. See you on {{ fair.fair_date|date:"l, F j" }}.</div></div>
+  {% elif project.status == 'withdrawn' %}
+    <div class="alert" style="margin-bottom:18px"><div>This project was withdrawn. Contact the fair if this is a mistake.</div></div>
+  {% endif %}
+{% endif %}
+
+{% if awards %}
+<div class="card dark" style="margin-bottom:18px">
+  <div class="eyebrow" style="color:var(--amber)">Awards</div>
+  {% for a in awards %}<h2 style="margin:6px 0">🏆 {{ a.label }}</h2>{% endfor %}
+  {% if project.advances %}<p style="margin:0">Advancing to {{ fair.next_fair_name|default:"the next fair" }}.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="split">
+  <div class="stack">
+    <div class="card flush">
+      <div class="card-head" style="padding-bottom:6px">
+        <h2>Safety forms</h2>
+        <span class="small muted">{{ state.approved }} of {{ state.required }} approved</span>
+      </div>
+      <div style="padding:0 20px 8px"><div class="progress"><span style="width:{{ state.percent }}%"></span></div></div>
+      {% if forms %}
+      <ul class="checklist">
+        {% for f in forms %}
+        <li class="check-row" id="form-{{ f.code }}"{% if not f.required %} style="opacity:.6"{% endif %}>
+          <div class="form-code{% if f.prior_approval and not f.is_done %} prior{% endif %}">{{ f.code }}</div>
+          <div>
+            <div style="font-weight:650">{{ f.title }}{% if not f.required %} <span class="badge">No longer needed</span>{% endif %}</div>
+            <div class="meta">{{ f.reason }}</div>
+            <div class="meta">{% if f.prior_approval %}<span class="badge amber">Before you start</span> {% endif %}{% if f.due_on %}Due {{ f.due_on|date:"D, M j" }}{% endif %}{% if f.timing %} · {{ f.timing }}{% endif %}</div>
+            {% if f.file %}<div class="meta"><a href="{% url 'safety:download' fair.slug f.pk %}" target="_blank" rel="noopener">{{ f.original_filename|default:"View upload" }}</a> · uploaded {{ f.uploaded_at|date:"M j, g:i a" }}</div>{% endif %}
+            {% if f.status == 'returned' and f.reviewer_note %}<div class="note"><strong>Reviewer:</strong> {{ f.reviewer_note }}</div>{% endif %}
+              {% if is_owner and f.required and f.status != 'approved' and project.status != 'withdrawn' %}
+              <form class="upload" method="post" enctype="multipart/form-data" action="{% url 'safety:upload' fair.slug f.pk %}">
+                {% csrf_token %}
+                <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.heic,.webp,application/pdf,image/*" required aria-label="Upload form {{ f.code }}">
+                <button class="btn small{% if f.needs_student %} primary{% endif %}" type="submit">{% if f.file %}Replace{% else %}Upload{% endif %}</button>
+              </form>
+            {% endif %}
+          </div>
+          <div class="controls">
+            {% include "_pill.html" with status=f.status label=f.get_status_display %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <div class="empty">Answer the safety questions to see your forms.</div>
+      {% endif %}
+      <p class="small faint" style="padding:12px 20px 16px;margin:0;border-top:1px solid var(--line)">Upload a PDF or a clear photo of each signed form{% if ruleset.source_url %}. Blank forms are in the <a href="{{ ruleset.source_url }}" rel="noopener">official rules</a>{% endif %}.</p>
+    </div>
+    {% if feedback %}
+    <div class="card">
+      <h2>Judges' feedback</h2>
+      {% for comment in feedback %}<blockquote style="margin:0 0 10px;padding:10px 14px;background:var(--surface-2);border-radius:10px">{{ comment|linebreaksbr }}</blockquote>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3>Your answers</h3>
+      {% if answers %}
+      <ul class="activity">
+        {% for q, a in answers %}<li class="row between" style="flex-wrap:nowrap"><span>{{ q.prompt }}</span><strong style="color:{% if a %}var(--brand-ink){% else %}var(--faint){% endif %}">{{ a|yesno:"Yes,No" }}</strong></li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted small">Not answered yet.</p>{% endif %}
+    </div>
+    <div class="card">
+      <h3>Team</h3>
+      <ul class="activity">{% for s in students %}<li><span class="who">{{ s.full_name }}</span> <span class="muted">· grade {{ s.grade }}</span></li>{% endfor %}</ul>
+      <p class="small muted" style="margin:10px 0 0">Adult sponsor: {{ project.adult_sponsor_name|default:"—" }}{% if project.qualified_scientist_name %}<br>Qualified scientist: {{ project.qualified_scientist_name }}{% endif %}</p>
+    </div>
+    <div class="card">
+      <h3>Activity</h3>
+      {% if events %}
+      <ul class="activity">
+        {% for e in events %}
+          <li><span class="who">{% if e.actor %}{{ e.actor.display_name }}{% else %}Judgeroom{% endif %}</span> {{ e.get_kind_display|lower }}{% if e.form_code %} {{ e.form_code }}{% endif %} <span class="when">· {{ e.created_at|timesince }} ago</span>{% if e.message and e.kind != 'uploaded' %}<blockquote>{{ e.message|linebreaksbr }}</blockquote>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted small">Nothing yet.</p>{% endif %}
+    </div>
+    {% if is_owner and project.status != 'withdrawn' and project.status != 'approved' %}
+      <form method="post" action="{% url 'projects:withdraw' fair.slug project.pk %}" data-confirm="Withdraw {{ project.code }} from the fair?">{% csrf_token %}<button class="btn ghost small danger" type="submit">Withdraw project</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

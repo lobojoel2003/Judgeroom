@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Judges{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow">Director</div><h1>Judges</h1></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'awards:csv' fair.slug 'judges' %}">Export CSV</a>
+    <a class="btn primary" href="{% url 'judging:assignments' fair.slug %}">Assign judges →</a>
+  </div>
+</div>
+{% include "judging/_tabs.html" with tab="judges" %}
+<div class="split">
+  <div class="card flush">
+    {% if judges %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Judge</th><th>Categories</th><th>Conflict school</th><th class="num">Assigned</th><th class="num">Scored</th></tr></thead>
+      <tbody>
+      {% for j in judges %}
+        <tr>
+          <td class="title-cell"><a href="{% url 'judging:judge' fair.slug j.pk %}">{{ j.name }}</a><span class="muted">{{ j.organization|default:j.email }}</span></td>
+          <td><div class="chips">{% for c in j.categories.all %}<span class="badge">{{ c.code }}</span>{% empty %}<span class="faint small">Any</span>{% endfor %}</div></td>
+          <td class="small">{{ j.school.name|default:"—" }}</td>
+          <td class="num">{{ j.n_assigned }}</td>
+          <td class="num">{% if j.n_assigned and j.n_scored >= j.n_assigned %}<span class="pill approved plain">{{ j.n_scored }}</span>{% else %}{{ j.n_scored }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+      <div class="empty"><div class="big">🧑‍⚖️</div>No judges yet. Add them one at a time or import a CSV.</div>
+    {% endif %}
+  </div>
+  <div class="stack">
+    <form method="post" class="card">
+      {% csrf_token %}
+      <h2>Add a judge</h2>
+      <div class="form-grid">
+        {% include "_field.html" with field=form.first_name %}
+        {% include "_field.html" with field=form.last_name %}
+        {% include "_field.html" with field=form.email full=1 %}
+        {% include "_field.html" with field=form.organization full=1 %}
+        {% include "_field.html" with field=form.school_name %}
+        {% include "_field.html" with field=form.school_city %}
+      </div>
+      <datalist id="school-list">{% for s in schools %}<option value="{{ s.name }}">{{ s.city }}</option>{% endfor %}</datalist>
+      <div class="field"><span class="label">Categories they can judge</span>{{ form.categories }}<span class="help">{{ form.categories.help_text }}</span></div>
+      {% include "_field.html" with field=form.notes %}
+      <label class="inline-check small" style="margin-bottom:12px"><input type="checkbox" name="send_invite" checked> Email them a sign-in link now</label>
+      <button class="btn primary block" type="submit">Add judge</button>
+    </form>
+    <form method="post" enctype="multipart/form-data" action="{% url 'judging:import' fair.slug %}" class="card">
+      {% csrf_token %}
+      <h3>Import from CSV</h3>
+      {% include "_field.html" with field=import_form.file %}
+      <button class="btn block" type="submit">Import judges</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+<div class="tabs">
+  <a href="{% url 'fairs:dashboard' fair.slug %}" class="{% if tab == 'dashboard' %}active{% endif %}">Overview</a>
+  <a href="{% url 'fairs:settings' fair.slug %}" class="{% if tab == 'settings' %}active{% endif %}">Settings</a>
+  <a href="{% url 'fairs:categories' fair.slug %}" class="{% if tab == 'categories' %}active{% endif %}">Categories</a>
+  <a href="{% url 'judging:rubric' fair.slug %}" class="{% if tab == 'rubric' %}active{% endif %}">Rubric</a>
+  <a href="{% url 'fairs:team' fair.slug %}" class="{% if tab == 'team' %}active{% endif %}">Team</a>
+  <a href="{% url 'awards:exports' fair.slug %}" class="{% if tab == 'exports' %}active{% endif %}">Exports</a>
+</div>

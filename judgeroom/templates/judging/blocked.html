@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Can't score {{ project.code }}{% endblock %}
+{% block sw %}on{% endblock %}
+{% block main_class %}judge-page{% endblock %}
+{% block content %}
+<div class="card blocked-card">
+  <div class="stop">✋</div>
+  <div class="eyebrow" style="color:var(--red)">{{ project.code }}</div>
+  <h1 style="font-size:1.35rem">You can't score this board</h1>
+  <p style="font-size:1.05rem"><strong>{{ gate.reason }}</strong></p>
+  {% if gate.conflicts|length > 1 %}<ul class="small muted" style="text-align:left">{% for c in gate.conflicts %}<li>{{ c.reason }}</li>{% endfor %}</ul>{% endif %}
+  <p class="muted small">Conflicts are checked automatically so every project gets a fair hearing. If this looks wrong, tell the fair director.</p>
+  <a class="btn primary" href="{% url 'judging:home' fair.slug %}">Back to my boards</a>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

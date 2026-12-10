@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Director · {{ fair.fair_date|date:"l, F j" }}{% if fair.days_until_fair > 0 %} · {{ fair.days_until_fair }} day{{ fair.days_until_fair|pluralize }} to go{% elif fair.days_until_fair == 0 %} · today{% endif %}</div>
+    <h1>{{ fair.name }}</h1>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'judging:labels' fair.slug %}">Print board labels</a>
+    <a class="btn" href="{% url 'judging:assignments' fair.slug %}">Assign judges</a>
+    <a class="btn primary" href="{% url 'awards:results' fair.slug %}">Results &amp; awards</a>
+  </div>
+</div>
+{% include "fairs/_manage_tabs.html" with tab="dashboard" %}
+
+{% if d.at_risk_total %}
+<div class="alert {% if d.at_risk_prior %}error{% else %}warning{% endif %}" style="margin-bottom:18px">
+  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
+  <div><strong>{{ d.at_risk_total }} project{{ d.at_risk_total|pluralize }} {{ d.at_risk_total|pluralize:"isn't,aren't" }} cleared{% if fair.days_until_fair >= 0 %} and the fair is in {{ fair.days_until_fair }} day{{ fair.days_until_fair|pluralize }}{% endif %}.</strong>
+  {% if d.at_risk_prior %}{{ d.at_risk_prior }} still need{{ d.at_risk_prior|pluralize:"s," }} a form that must be approved before experimentation began.{% endif %}
+  Uncleared projects can't be judged at an affiliated fair.</div>
+</div>
+{% endif %}
+
+<div class="grid cols-4">
+  <div class="card stat"><div class="label">Projects</div><div class="value">{{ d.active }}</div><div class="sub">{{ d.status_counts.draft }} draft · {{ d.status_counts.submitted }} in review · {{ d.status_counts.changes }} with changes</div></div>
+  <div class="card stat"><div class="label">Safety cleared</div><div class="value">{{ d.cleared }}<small> / {{ d.active }}</small></div><div class="progress"><span style="width:{{ d.cleared_pct }}%"></span></div><div class="sub" style="margin-top:6px">{{ d.forms_waiting }} form{{ d.forms_waiting|pluralize }} waiting for a reviewer</div></div>
+  <div class="card stat"><div class="label">Judge coverage</div><div class="value">{{ d.coverage.covered }}<small> / {{ d.coverage.projects }}</small></div><div class="progress"><span style="width:{{ d.coverage_pct }}%"></span></div><div class="sub" style="margin-top:6px">{{ d.judges }} judges · {{ fair.judges_per_project }} per project</div></div>
+  <div class="card stat"><div class="label">Scores in</div><div class="value">{{ d.scores }}<small> / {{ d.expected_scores }}</small></div><div class="progress amber"><span style="width:{{ d.scores_pct }}%"></span></div><div class="sub" style="margin-top:6px">Judging is {% if fair.judging_open %}<strong>open</strong>{% else %}closed{% endif %}</div></div>
+</div>
+
+<div class="split" style="margin-top:20px">
+  <div class="card flush">
+    <div class="card-head"><h2>Not cleared yet</h2><a class="btn small" href="{% url 'safety:queue' fair.slug %}?show=all">Safety queue</a></div>
+    {% if d.at_risk %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Board</th><th>Project</th><th>Status</th><th>Outstanding forms</th></tr></thead>
+      <tbody>
+      {% for item in d.at_risk %}
+        <tr>
+          <td><span class="code-tag">{{ item.project.code }}</span></td>
+          <td class="title-cell"><a href="{% url 'safety:review' fair.slug item.project.pk %}">{{ item.project.title }}</a><span class="muted">{{ item.project.students.all|join:", " }}</span></td>
+          <td>{% include "_pill.html" with status=item.project.status label=item.project.get_status_display %}</td>
+          <td><div class="chips">
+            {% for f in item.missing %}<span class="badge {% if f.prior_approval %}red{% endif %}" title="{{ f.title }}: not uploaded">{{ f.code }}</span>{% endfor %}
+            {% for f in item.returned %}<span class="badge amber" title="{{ f.title }}: returned">{{ f.code }}</span>{% endfor %}
+            {% for f in item.waiting %}<span class="badge brand" title="{{ f.title }}: waiting for review">{{ f.code }}</span>{% endfor %}
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if d.at_risk_total > d.at_risk|length %}<p class="small muted" style="padding:0 20px 4px">Showing the {{ d.at_risk|length }} most urgent of {{ d.at_risk_total }}. <a href="{% url 'safety:queue' fair.slug %}?show=all">See all</a></p>{% endif %}
+    <p class="small muted" style="padding:0 20px 16px"><span class="badge red">1B</span> missing, needed before experimentation · <span class="badge">1</span> missing · <span class="badge amber">4</span> returned · <span class="badge brand">3</span> waiting for review</p>
+    {% else %}
+    <div class="empty"><div class="big">🎉</div>Every registered project is cleared.</div>
+    {% endif %}
+  </div>
+  <div class="stack">
+    <div class="card">
+      <h3>Timeline</h3>
+      <ul class="timeline">
+        {% for item in fair.timeline %}
+          <li class="{% if item.past %}past{% elif item.days <= 14 %}soon{% endif %}"><div><strong>{{ item.label }}</strong><div class="when">{{ item.date|date:"D, M j" }}{% if not item.past %} · {% if item.days == 0 %}today{% else %}in {{ item.days }} day{{ item.days|pluralize }}{% endif %}{% endif %}</div></div></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card flush">
+      <div class="card-head"><h3>By category</h3><a class="small" href="{% url 'fairs:categories' fair.slug %}">Edit</a></div>
+      <table class="table compact">
+        <thead><tr><th>Category</th><th class="num">Projects</th><th class="num">Cleared</th><th class="num">Judges</th></tr></thead>
+        <tbody>
+        {% for c in d.categories %}
+          {% if c.n_projects %}
+          <tr><td>{{ c.name }}</td><td class="num">{{ c.n_projects }}</td><td class="num">{{ c.n_cleared }}</td><td class="num">{% if c.n_projects and not c.n_judges %}<span class="badge amber">0</span>{% else %}{{ c.n_judges }}{% endif %}</td></tr>
+          {% endif %}
+        {% empty %}
+          <tr><td colspan="4" class="muted">No categories yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if d.generalists %}<p class="small muted" style="padding:8px 14px 12px">Plus {{ d.generalists }} generalist judge{{ d.generalists|pluralize }} who can judge any category.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

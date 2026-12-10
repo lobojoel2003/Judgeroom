@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Rubric{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="eyebrow">Director</div><h1>Judging rubric</h1></div><div class="actions"><span class="pill plain">{{ max_total }} points total</span></div></div>
+{% include "fairs/_manage_tabs.html" with tab="rubric" %}
+{% if locked %}<div class="alert warning" style="margin-bottom:16px"><div>Judges have already scored with this rubric, so it's locked to keep scores comparable.</div></div>{% endif %}
+<form method="post" class="card flush">
+  {% csrf_token %}
+  {{ formset.management_form }}
+  <div style="padding:18px 20px 0">{% include "_field.html" with field=form.name %}</div>
+  {% if formset.non_form_errors %}<div class="alert error">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Criterion</th><th>What judges look for</th><th style="width:110px">Points</th><th style="width:90px">Order</th><th style="width:70px">Delete</th></tr></thead>
+    <tbody>
+    {% for f in formset %}
+      <tr>
+        <td>{{ f.id }}{{ f.name }}{{ f.name.errors }}</td>
+        <td>{{ f.description }}</td>
+        <td>{{ f.max_points }}{{ f.max_points.errors }}</td>
+        <td>{{ f.order }}</td>
+        <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="form-actions" style="padding:0 20px 18px">{% if not locked %}<button class="btn primary" type="submit">Save rubric</button>{% endif %}</div>
+</form>
+{% endblock %}

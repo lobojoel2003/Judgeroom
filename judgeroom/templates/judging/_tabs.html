@@ -1,0 +1,5 @@
+<div class="tabs">
+  <a href="{% url 'judging:judges' fair.slug %}" class="{% if tab == 'judges' %}active{% endif %}">Judges</a>
+  <a href="{% url 'judging:assignments' fair.slug %}" class="{% if tab == 'assignments' %}active{% endif %}">Assignments</a>
+  <a href="{% url 'judging:labels' fair.slug %}">Board labels (PDF)</a>
+</div>

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Offline{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <div class="card empty">
+    <div class="big">📶</div>
+    <h1>You're offline</h1>
+    <p>This page wasn't saved on your phone. Boards you're assigned to open offline once you've visited your judging list while connected.</p>
+    <p class="muted">Scores you save while offline sync automatically when the connection returns.</p>
+    <button class="btn" onclick="history.back()">Go back</button>
+  </div>
+</div>
+{% endblock %}

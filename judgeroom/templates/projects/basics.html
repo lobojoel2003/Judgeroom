@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{% if creating %}Register a project{% else %}Edit {{ project.code }}{% endif %}{% endblock %}
+{% block content %}
+<div class="container mid" style="padding:0">
+  <div class="page-head"><div><div class="eyebrow">{{ fair.name }}</div><h1>{% if creating %}Register your project{% else %}Project details{% endif %}</h1></div></div>
+  {% include "projects/_steps.html" %}
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    <div class="card">
+      <h2>About the project</h2>
+      <div class="form-grid">
+        {% include "_field.html" with field=form.title full=1 %}
+        {% include "_field.html" with field=form.category %}
+        <div></div>
+        {% include "_field.html" with field=form.summary full=1 %}
+        {% include "_field.html" with field=form.school_name %}
+        {% include "_field.html" with field=form.school_city %}
+      </div>
+      <datalist id="school-list">{% for s in schools %}<option value="{{ s.name }}">{{ s.city }}</option>{% endfor %}</datalist>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Team</h2><span class="small muted">Up to {{ fair.max_team_size }} student{{ fair.max_team_size|pluralize }}</span></div>
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<div class="alert error">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+      {% for f in formset %}
+        <div class="form-grid" style="grid-template-columns:1fr 1fr 90px 1.3fr auto;align-items:end;{% if not forloop.first %}border-top:1px solid var(--line);padding-top:14px{% endif %}">
+          {{ f.id }}
+          {% include "_field.html" with field=f.first_name %}
+          {% include "_field.html" with field=f.last_name %}
+          {% include "_field.html" with field=f.grade %}
+          {% include "_field.html" with field=f.email %}
+          <div class="field">{% if f.instance.pk and not forloop.first %}<label class="inline-check small">{{ f.DELETE }} Remove</label>{% endif %}</div>
+        </div>
+      {% endfor %}
+      {% if formset.total_form_count < fair.max_team_size %}<p class="small muted">Need another teammate? Save, then edit the project to add one.</p>{% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Adults</h2>
+      <div class="form-grid">
+        {% include "_field.html" with field=form.adult_sponsor_name %}
+        {% include "_field.html" with field=form.adult_sponsor_email %}
+        {% include "_field.html" with field=form.qualified_scientist_name %}
+        {% include "_field.html" with field=form.qualified_scientist_email %}
+      </div>
+    </div>
+    <div class="form-actions">
+      {% if not creating %}<a class="btn ghost" href="{{ project.get_absolute_url }}">Cancel</a>{% endif %}
+      <button class="btn primary big" type="submit">{% if creating %}Continue to safety questions →{% else %}Save{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

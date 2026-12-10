@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="container narrow">
+  <div class="card empty">
+    <div class="big">🔍</div>
+    <h1>We couldn't find that page</h1>
+    <p class="muted">The link may be old, or the board code may be mistyped.</p>
+    <a class="btn" href="{% url 'home' %}">Go home</a>
+  </div>
+</div>
+{% endblock %}
