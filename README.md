@@ -251,12 +251,12 @@ tests/        pytest suite (rules, normalization, workflows, permissions, export
 
 - **Versions** follow [Semantic Versioning](https://semver.org). The version lives in [`judgeroom/__init__.py`](judgeroom/__init__.py) and every change is recorded in [CHANGELOG.md](CHANGELOG.md).
 - **Build numbers** come from the CI run number. CI stamps the build number, commit and date into each wheel and Docker image, and Judgeroom shows them in every page footer and at `/healthz` (for example `1.0.0+build.7.3f2c1ab`).
-- **Releases** are cut by pushing a tag that matches the version, for example `v1.0.0`. The release workflow runs the full CI, builds the wheel and source archive, publishes the Docker image and creates a GitHub release with notes from the changelog and `SHA256SUMS`.
+- **Releases** are cut by pushing a tag that matches the version (for example `v1.0.0`) or by running the Release workflow from the Actions tab with that tag. The workflow runs the full CI, builds the wheel and source archive, publishes the Docker image and creates a GitHub release with notes from the changelog and `SHA256SUMS`.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | [`ci.yml`](.github/workflows/ci.yml) | Every push to `main` and pull request | Ruff lint and format; tests on Python 3.12 and 3.13 against PostgreSQL 16; rules validation; migration and `check --deploy` checks; Docker build with a container smoke test; publishes `edge` and `sha-…` images from `main`. |
-| [`release.yml`](.github/workflows/release.yml) | Tags `v*.*.*` | Runs CI, checks the tag matches the version, builds distributions with build metadata, pushes `X.Y.Z`, `X.Y` and `latest` images, creates the GitHub release. |
+| [`release.yml`](.github/workflows/release.yml) | Tags `v*.*.*`, or run manually with a tag | Runs CI, checks the tag matches the version, builds distributions with build metadata, pushes `X.Y.Z`, `X.Y` and `latest` images, creates the GitHub release. |
 | [Dependabot](.github/dependabot.yml) | Weekly | Updates Python packages, GitHub Actions and the Docker base image. |
 
 ## Privacy and security

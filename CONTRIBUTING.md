@@ -69,8 +69,9 @@ PostgreSQL locally, set `DATABASE_URL=postgres://user:pass@localhost:5432/judger
    git tag -a v1.1.0 -m "Judgeroom 1.1.0" && git push origin v1.1.0
    ```
 
-The release workflow tests, builds and publishes the wheel, source archive and Docker
-image, and creates the GitHub release with the CI build number.
+Or open **Actions → Release → Run workflow** on `main` and enter the tag; the workflow
+creates it. Either way it tests, builds and publishes the wheel, source archive and
+Docker image, and creates the GitHub release with the CI build number.
 
 ## License
 
